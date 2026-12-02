@@ -16,7 +16,7 @@ from extractor import get_direct_download_link
 # ==========================================
 # Uploader Bot Core Settings (Google Colab)
 # ==========================================
-TELEGRAM_BOT_TOKEN = "9052379107:AAF1ZpHYOo7m-R6sr54ZcqHMjropzutfqtg"
+TELEGRAM_BOT_TOKEN = "9052379107:AAHdqwdK_hZ9RMpOytiiYCJjDjroxa7Xl5Q"
 BOT_UPLOADER = telebot.TeleBot(TELEGRAM_BOT_TOKEN)
 GOFILE_TOKEN = "KKZQ3y3CmjNB950FCwg5KXtxsfrKUsxV"
 ADMIN_IDS = [7679712660]
