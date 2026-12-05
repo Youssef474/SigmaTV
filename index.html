@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>SIGMA TV | مشاهدة وتحميل الحلقات الحصرية</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --red:#E50914; --red-deep:#b20710; --glow:rgba(229,9,20,.35);
+  --bg:#08090c; --card:rgba(16,18,25,.92); --line:rgba(255,255,255,.09);
+  --text:#fff; --muted:#9a9ca6; --tg:#229ED9;
+  --ease:cubic-bezier(.22,.8,.3,1);
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Cairo',sans-serif}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  background-image:radial-gradient(ellipse at 50% -10%,rgba(229,9,20,.22),transparent 55%),
+    linear-gradient(rgba(255,255,255,.014) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.014) 1px,transparent 1px);
+  background-size:100% 100%,32px 32px,32px 32px;
+  color:var(--text);min-height:100vh;padding:18px 14px calc(18px + env(safe-area-inset-bottom,0px));
+  overflow-x:hidden;-webkit-tap-highlight-color:transparent;
+}
+.wrap{width:100%;max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.impact{font-family:'Impact','Cairo',sans-serif!important;letter-spacing:.5px}
+
+/* header */
+.header{display:flex;justify-content:center;padding:8px 0 2px}
+.logo{display:flex;align-items:center;gap:8px;cursor:pointer;background:none;border:0;color:inherit}
+.logo-text{font-size:2rem;font-weight:900;color:var(--red);text-shadow:0 0 22px var(--glow)}
+.logo-ico{font-size:1.6rem}
+
+/* ads */
+.ad-zone{min-height:60px;border:1px dashed rgba(229,9,20,.25);border-radius:12px;display:flex;align-items:center;justify-content:center;color:#666;font-size:.75rem;background:rgba(255,255,255,.012)}
+
+/* views */
+.view{display:none;flex-direction:column;gap:16px}
+.view.active{display:flex;animation:enter .55s var(--ease) both}
+@keyframes enter{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+
+/* card */
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:30px 24px;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(229,9,20,.08);backdrop-filter:blur(10px);text-align:center}
+.badges{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.badge{padding:4px 13px;border-radius:999px;font-size:.74rem;font-weight:700;background:rgba(255,255,255,.07);border:1px solid var(--line);color:#ddd}
+.badge.hot{background:rgba(229,9,20,.15);border-color:rgba(229,9,20,.4);color:#ff4b55}
+.title{font-size:1.75rem;font-weight:900;line-height:1.35;margin-bottom:8px}
+.desc{color:var(--muted);font-size:.92rem;margin-bottom:24px;line-height:1.7}
+
+.file-box{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:right;background:rgba(0,0,0,.45);border:1px solid var(--line);border-right:4px solid var(--red);border-radius:12px;padding:14px 18px;margin-bottom:22px}
+.file-label{font-size:.74rem;color:#888;margin-bottom:3px}
+.file-name{font-size:1rem;font-weight:700;direction:ltr;text-align:right;word-break:break-all}
+.ready{white-space:nowrap;font-size:.74rem;font-weight:700;color:#4caf50;background:rgba(76,175,80,.12);border:1px solid rgba(76,175,80,.35);padding:4px 11px;border-radius:999px}
+
+/* buttons */
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:14px;padding:16px 10px;font-size:1.1rem;font-weight:900;color:#fff;cursor:pointer;text-decoration:none;transition:transform .25s var(--ease),box-shadow .25s,background .25s,border-color .25s;position:relative;overflow:hidden}
+.btn svg{width:22px;height:22px;flex:none}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible,.back:focus-visible,.logo:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.btn-watch{background:linear-gradient(135deg,#f40612,var(--red-deep));box-shadow:0 8px 28px rgba(229,9,20,.5)}
+.btn-watch:hover{transform:translateY(-3px);box-shadow:0 14px 38px rgba(229,9,20,.75)}
+.btn-watch::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%);transform:translateX(120%);transition:transform .7s var(--ease)}
+.btn-watch:hover::after{transform:translateX(-120%)}
+.btn-dl{background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.22)}
+.btn-dl:hover{background:rgba(255,255,255,.1);border-color:#fff;transform:translateY(-3px)}
+.note{margin-top:14px;color:#777;font-size:.75rem}
+
+/* player */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.back{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:#fff;padding:9px 16px;border-radius:999px;font-weight:700;font-size:.88rem;cursor:pointer;transition:background .25s,transform .25s var(--ease)}
+.back:hover{background:rgba(255,255,255,.12);transform:translateX(3px)}
+.now{font-size:.95rem;font-weight:700;direction:ltr;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;color:#ddd}
+.player{position:relative;aspect-ratio:16/9;background:#000;border-radius:18px;overflow:hidden;border:1px solid rgba(229,9,20,.35);box-shadow:0 24px 70px rgba(0,0,0,.8),0 0 50px rgba(229,9,20,.18)}
+.player video,.player iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;opacity:0;transition:opacity .6s var(--ease)}
+.player.ready video,.player.ready iframe{opacity:1}
+.loader{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--muted);font-size:.85rem;transition:opacity .4s}
+.player.ready .loader{opacity:0;pointer-events:none}
+.spin{width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:var(--red);animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.player.error .spin{display:none}
+.player.error .loader{opacity:1;pointer-events:auto;text-align:center;padding:20px;color:#ff8a90}
+.watch-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.watch-actions .btn{padding:13px 10px;font-size:1rem}
+.btn-tg{background:linear-gradient(135deg,#0088cc,var(--tg));box-shadow:0 6px 22px rgba(34,158,217,.35)}
+.btn-tg:hover{transform:translateY(-3px)}
+
+/* telegram */
+.tg{background:rgba(12,16,24,.95);border:1px solid rgba(34,158,217,.3);border-radius:20px;padding:22px;text-align:right}
+.tg-head{display:flex;align-items:center;gap:8px;color:var(--tg);font-weight:700;font-size:.95rem;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:14px}
+.tg-body{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
+.tg-body>div:first-child{flex:1;min-width:250px}
+.tg h3{font-size:1.2rem;font-weight:800;line-height:1.5;margin-bottom:10px}
+.tg ul{list-style:none;color:#b0b0b0;font-size:.85rem;display:flex;flex-direction:column;gap:7px}
+.tg li::before{content:"●";color:var(--red);font-size:.65rem;margin-left:8px}
+.tg-join{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#0088cc,var(--tg));color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:700;font-size:.95rem;box-shadow:0 4px 18px rgba(34,158,217,.4);transition:transform .25s var(--ease)}
+.tg-join:hover{transform:translateY(-2px) scale(1.03)}
+
+.footer{text-align:center;color:#555;font-size:.75rem;padding:6px 0}
+
+@media(max-width:520px){
+  .title{font-size:1.3rem}.card{padding:24px 16px}
+  .actions,.watch-actions{grid-template-columns:1fr}
+  .btn{font-size:1.05rem}
+  .file-box{flex-direction:column;align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="header">
+    <button class="logo" onclick="go('home')" aria-label="الصفحة الرئيسية">
+      <span class="logo-text impact">SIGMA TV</span><span class="logo-ico">🎬</span>
+    </button>
+  </header>
+
+  <div class="ad-zone"><span>MoneyTag Banner Ads Zone</span></div>
+
+  <!-- HOME VIEW -->
+  <main class="view active" id="view-home">
+    <section class="card">
+      <div class="badges">
+        <span class="badge hot">حصرياً على SIGMA TV</span>
+        <span class="badge">مترجم بالكامل</span>
+        <span class="badge">1080p Full HD</span>
+      </div>
+      <h1 class="title impact">أحدث الأفلام والمسلسلات الحصرية أولاً بأول</h1>
+      <p class="desc">شاهد مباشرة أو حمّل بأعلى جودة وأسرع سيرفرات.</p>
+
+      <div class="file-box">
+        <div style="min-width:0">
+          <div class="file-label">اسم العمل المطلوب:</div>
+          <div class="file-name" id="fileName">جاري التحميل...</div>
+        </div>
+        <span class="ready">✔ جاهز</span>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-watch impact" onclick="handleWatch()">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          شاهد الآن
+        </button>
+        <button class="btn btn-dl impact" onclick="handleDownload()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14"/></svg>
+          تحميل الآن
+        </button>
+      </div>
+      <p class="note">🔒 رابط سريع ومباشر يدعم استكمال التحميل في أي وقت</p>
+    </section>
+  </main>
+
+  <!-- WATCH VIEW -->
+  <main class="view" id="view-watch">
+    <div class="topbar">
+      <button class="back" onclick="go('home')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+        رجوع
+      </button>
+      <div class="now" id="nowPlaying"></div>
+    </div>
+
+    <div class="player" id="player">
+      <div class="loader"><div class="spin"></div><span id="loaderText">جاري تجهيز المشغل...</span></div>
+    </div>
+
+    <div class="watch-actions">
+      <button class="btn btn-dl impact" onclick="handleDownload()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14"/></svg>
+        تحميل الآن
+      </button>
+      <a class="btn btn-tg" href="https://t.me/+csigPiyvuXcwMmM8" target="_blank" rel="noopener">انضم لقناة التليجرام ✈️</a>
+    </div>
+  </main>
+
+  <section class="tg">
+    <div class="tg-head"><span>✈️</span><span>القناة الرسمية على التليجرام</span></div>
+    <div class="tg-body">
+      <div>
+        <h3>انضم إلى مجتمع SIGMA TV لمتابعة أحدث الإصدارات</h3>
+        <ul>
+          <li>تغطية فورية للأفلام والمسلسلات الهوليوودية والآسيوية.</li>
+          <li>ترجمات احترافية ودقيقة مع جودات متعددة تناسب جميع السرعات.</li>
+          <li>إمكانية طلب الأعمال الخاصة والمسلسلات النادرة.</li>
+        </ul>
+      </div>
+      <a class="tg-join" href="https://t.me/+csigPiyvuXcwMmM8" target="_blank" rel="noopener">انضم للقناة الآن ✈️</a>
+    </div>
+  </section>
+
+  <div class="ad-zone"><span>MoneyTag Bottom Ads Zone</span></div>
+  <div class="footer">&copy; 2026 SIGMA TV - All Rights Reserved</div>
+</div>
+
+<script>
+const MONEYTAG_DIRECT_LINK = "https://uplcm.com/4/12190076";
+const FIREBASE_DB_URL = "https://sigma1tv-default-rtdb.firebaseio.com";
+
+const PH = n => "%" + "%" + n + "%" + "%";
+const rawFileName     = "%%FILE_NAME%%";
+const rawDownloadLink = "%%DOWNLOAD_LINK%%";
+const rawWatchLink    = "%%WATCH_LINK%%";
+
+const has = (v, n) => Boolean(v && String(v).trim() && String(v).trim() !== PH(n));
+const $ = id => document.getElementById(id);
+
+function normalizeStreamtapeEmbed(url) {
+  if (!url) return "";
+  const clean = String(url).trim();
+  const m = clean.match(/streamtape\.(?:com|net|xyz|to)\/(?:v|e)\/([a-zA-Z0-9_-]+)/i);
+  if (m && m[1]) {
+    return `https://streamtape.com/e/${m[1]}`;
+  }
+  return clean;
+}
+
+const qs = new URLSearchParams(location.search);
+const episodeId = (qs.get("id") || qs.get("ep") || "").trim();
+
+let activeFileName     = has(rawFileName, "FILE_NAME") ? rawFileName.trim() : (qs.get("name") || "").trim();
+let activeDownloadLink = has(rawDownloadLink, "DOWNLOAD_LINK") ? rawDownloadLink.trim() : (qs.get("download") || "").trim();
+let activeWatchLink    = has(rawWatchLink, "WATCH_LINK") ? rawWatchLink.trim() : (qs.get("stream") || qs.get("watch") || "").trim();
+
+function getPlayerSrc() {
+  const candidate = activeWatchLink || activeDownloadLink || "";
+  return normalizeStreamtapeEmbed(candidate);
+}
+
+function syncEpisodeUI() {
+  if (activeFileName) {
+    $("fileName").textContent = activeFileName;
+    $("nowPlaying").textContent = activeFileName;
+    document.title = `${activeFileName} | SIGMA TV`;
+  } else {
+    $("fileName").textContent = "حلقة جاهزة للمشاهدة والتحميل";
+  }
+}
+
+async function resolveEpisodeFromFirebase() {
+  if (!episodeId || (activeWatchLink && activeDownloadLink && activeFileName)) return;
+  try {
+    const res = await fetch(`${FIREBASE_DB_URL}/uploads/${encodeURIComponent(episodeId)}.json`);
+    if (!res.ok) return;
+    const item = await res.json();
+    if (!item || typeof item !== "object") return;
+
+    if (!activeFileName) activeFileName = item.file_name || item.episode_name || "";
+    if (!activeWatchLink) activeWatchLink = item.stream_link || "";
+    if (!activeDownloadLink) activeDownloadLink = item.download_link || item.stream_link || "";
+    syncEpisodeUI();
+    if (location.hash === "#watch") buildPlayer();
+  } catch (_) {}
+}
+
+let adShown = false;
+function openAd() {
+  if (!adShown && MONEYTAG_DIRECT_LINK) {
+    adShown = true;
+    try { window.open(MONEYTAG_DIRECT_LINK, "_blank", "noopener"); } catch (_) {}
+  }
+}
+
+function go(view) {
+  if (view === "watch") {
+    if (location.hash !== "#watch") location.hash = "watch";
+  } else if (location.hash) {
+    history.pushState(null, "", location.pathname + location.search);
+  }
+  render();
+}
+
+function render() {
+  const watching = location.hash === "#watch";
+  $("view-home").classList.toggle("active", !watching);
+  $("view-watch").classList.toggle("active", watching);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (watching) buildPlayer(); else stopPlayer();
+}
+
+window.addEventListener("hashchange", render);
+window.addEventListener("popstate", render);
+
+function stopPlayer() {
+  const p = $("player");
+  const media = p.querySelector("video, iframe");
+  if (media) {
+    if (typeof media.pause === "function") {
+      try { media.pause(); } catch (_) {}
+    }
+    media.remove();
+  }
+  p.classList.remove("ready", "error");
+  $("loaderText").textContent = "جاري تجهيز المشغل...";
+}
+
+function showError(msg) {
+  const p = $("player");
+  p.classList.remove("ready");
+  p.classList.add("error");
+  $("loaderText").textContent = msg;
+}
+
+function buildPlayer() {
+  stopPlayer();
+  const p = $("player");
+  const src = getPlayerSrc();
+  if (!src) {
+    return showError("رابط المشاهدة غير متوفر حالياً.");
+  }
+
+  const isDirectVideo = /\.(mp4|webm|ogg|mkv|m3u8)(\?|#|$)/i.test(src);
+  let el;
+
+  if (isDirectVideo) {
+    el = document.createElement("video");
+    el.controls = true;
+    el.playsInline = true;
+    el.preload = "metadata";
+    el.setAttribute("controlsList", "nodownload");
+    el.src = src;
+    el.addEventListener("loadeddata", () => p.classList.add("ready"));
+    el.addEventListener("error", () => showError("تعذر تشغيل الفيديو مباشرة. جرّب التحميل أو افتح الرابط."));
+  } else {
+    el = document.createElement("iframe");
+    el.src = src;
+    el.allowFullscreen = true;
+    el.setAttribute("allowfullscreen", "true");
+    el.setAttribute("webkitallowfullscreen", "true");
+    el.setAttribute("mozallowfullscreen", "true");
+    el.referrerPolicy = "origin";
+    el.allow = "autoplay; fullscreen; picture-in-picture";
+    el.addEventListener("load", () => {
+      setTimeout(() => {
+        if (!p.classList.contains("error")) p.classList.add("ready");
+      }, 250);
+    });
+  }
+
+  p.appendChild(el);
+}
+
+function handleWatch() {
+  const src = getPlayerSrc();
+  if (!src) {
+    alert("رابط المشاهدة غير متوفر حالياً.");
+    return;
+  }
+  openAd();
+  go("watch");
+}
+
+function handleDownload() {
+  const target = activeDownloadLink || activeWatchLink || "";
+  if (!target) {
+    alert("رابط التحميل غير متوفر حالياً.");
+    return;
+  }
+  openAd();
+  window.location.href = target;
+}
+
+syncEpisodeUI();
+render();
+resolveEpisodeFromFirebase();
+</script>
+</body>
+</html>
