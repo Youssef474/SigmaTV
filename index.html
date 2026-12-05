@@ -221,7 +221,7 @@ const $ = id => document.getElementById(id);
 
 function extractDoodId(url) {
   if (!url) return "";
-  const m = String(url).trim().match(/(?:dood|ds2play|myvidplay|d0o0d)\.[a-z0-9.-]+\/(?:e|d|v)\/([a-zA-Z0-9_-]+)/i);
+  const m = String(url).trim().match(/(?:dood|ds2play|myvidplay|d0o0d|dsvplay)\.[a-z0-9.-]+\/(?:e|d|v)\/([a-zA-Z0-9_-]+)/i);
   return (m && m[1]) ? m[1] : "";
 }
 
@@ -232,9 +232,10 @@ function extractUqloadId(url) {
 }
 
 function getDoodOrigin(url) {
-  if (!url) return "https://dood.to";
-  const m = String(url).trim().match(/https?:\/\/((?:www\.)?(?:dood|ds2play|myvidplay|d0o0d)\.[a-z0-9.-]+)/i);
-  return (m && m[1]) ? `https://${m[1].replace(/^www\./i, "")}` : "https://dood.to";
+  const m = String(url || "").trim().match(/https?:\/\/((?:www\.)?(?:dood|ds2play|myvidplay|d0o0d|dsvplay)\.[a-z0-9.-]+)/i);
+  const host = (m && m[1]) ? m[1].replace(/^www\./i, "").toLowerCase() : "";
+  if (!host || host === "dsvplay.com") return "https://dood.to";
+  return `https://${host}`;
 }
 
 function getUqloadOrigin(url) {
@@ -262,7 +263,7 @@ function normalizeHostEmbed(url) {
 function detectHostLabel(url, index) {
   const clean = String(url || "").toLowerCase();
   if (clean.includes("uqload")) return `سيرفر ${index + 1} (Uqload)`;
-  if (clean.includes("dood") || clean.includes("ds2play") || clean.includes("myvidplay") || clean.includes("d0o0d")) {
+  if (clean.includes("dood") || clean.includes("ds2play") || clean.includes("myvidplay") || clean.includes("d0o0d") || clean.includes("dsvplay")) {
     return `سيرفر ${index + 1} (DoodStream)`;
   }
   return `سيرفر ${index + 1}`;
