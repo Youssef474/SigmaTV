@@ -57,7 +57,7 @@ body{
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:14px;padding:16px 10px;font-size:1.1rem;font-weight:900;color:#fff;cursor:pointer;text-decoration:none;transition:transform .25s var(--ease),box-shadow .25s,background .25s,border-color .25s;position:relative;overflow:hidden}
 .btn svg{width:22px;height:22px;flex:none}
 .btn:active{transform:scale(.97)}
-.btn:focus-visible,.back:focus-visible,.logo:focus-visible,.srv-btn:focus-visible,.srv-ext:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.btn:focus-visible,.back:focus-visible,.logo:focus-visible,.srv-btn:focus-visible,.srv-ext:focus-visible,.dl-srv-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .btn-watch{background:linear-gradient(135deg,#f40612,var(--red-deep));box-shadow:0 8px 28px rgba(229,9,20,.5)}
 .btn-watch:hover{transform:translateY(-3px);box-shadow:0 14px 38px rgba(229,9,20,.75)}
 .btn-watch::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%);transform:translateX(120%);transition:transform .7s var(--ease)}
@@ -65,6 +65,14 @@ body{
 .btn-dl{background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.22)}
 .btn-dl:hover{background:rgba(255,255,255,.1);border-color:#fff;transform:translateY(-3px)}
 .note{margin-top:14px;color:#777;font-size:.75rem}
+
+/* direct download servers panel */
+.dl-panel{display:none;flex-direction:column;gap:10px;margin-top:14px;background:rgba(0,0,0,.42);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:right}
+.dl-panel.open{display:flex;animation:enter .35s var(--ease) both}
+.dl-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.82rem;color:var(--muted);font-weight:700}
+.dl-srv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.dl-srv-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:.92rem;font-weight:800;text-decoration:none;cursor:pointer;transition:transform .22s var(--ease),background .22s,border-color .22s}
+.dl-srv-btn:hover{background:rgba(229,9,20,.22);border-color:rgba(229,9,20,.65);transform:translateY(-2px)}
 
 /* player */
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -151,11 +159,20 @@ body{
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
           شاهد الآن
         </button>
-        <button class="btn btn-dl impact" onclick="handleDownload()">
+        <button class="btn btn-dl impact" onclick="toggleDownloadPanel('home')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14"/></svg>
           تحميل الآن
         </button>
       </div>
+
+      <div class="dl-panel" id="dlPanelHome">
+        <div class="dl-panel-head">
+          <span>اختر سيرفر التحميل المباشر:</span>
+          <span id="dlStatusHome"></span>
+        </div>
+        <div class="dl-srv-grid" id="dlServersHome"></div>
+      </div>
+
       <p class="note">🔒 رابط سريع ومباشر يدعم استكمال التحميل في أي وقت</p>
     </section>
   </main>
@@ -180,11 +197,19 @@ body{
     </div>
 
     <div class="watch-actions">
-      <button class="btn btn-dl impact" onclick="handleDownload()">
+      <button class="btn btn-dl impact" onclick="toggleDownloadPanel('watch')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14"/></svg>
         تحميل الآن
       </button>
       <a class="btn btn-tg" href="https://t.me/+csigPiyvuXcwMmM8" target="_blank" rel="noopener">انضم لقناة التليجرام ✈️</a>
+    </div>
+
+    <div class="dl-panel" id="dlPanelWatch">
+      <div class="dl-panel-head">
+        <span>اختر سيرفر التحميل المباشر:</span>
+        <span id="dlStatusWatch"></span>
+      </div>
+      <div class="dl-srv-grid" id="dlServersWatch"></div>
     </div>
   </main>
 
@@ -260,6 +285,22 @@ function normalizeHostEmbed(url) {
   return clean;
 }
 
+function normalizeDirectDownloadUrl(url) {
+  if (!url) return "";
+  const clean = String(url).trim();
+  const doodId = extractDoodId(clean);
+  if (doodId) {
+    const origin = getDoodOrigin(clean);
+    return `${origin}/d/${doodId}`;
+  }
+  const uqId = extractUqloadId(clean);
+  if (uqId) {
+    const origin = getUqloadOrigin(clean);
+    return `${origin}/${uqId}.html`;
+  }
+  return clean;
+}
+
 function detectHostLabel(url, index) {
   const clean = String(url || "").toLowerCase();
   if (clean.includes("uqload")) return `سيرفر ${index + 1} (Uqload)`;
@@ -278,6 +319,7 @@ let activeWatchLink    = has(rawWatchLink, "WATCH_LINK") ? rawWatchLink.trim() :
 
 let serverList = [];
 let activeServerIndex = 0;
+let downloadServers = [];
 
 function rebuildServerList() {
   const candidates = [activeWatchLink, activeDownloadLink]
@@ -297,7 +339,23 @@ function rebuildServerList() {
   if (activeServerIndex >= serverList.length) {
     activeServerIndex = 0;
   }
+
+  const dlCandidates = [activeDownloadLink, activeWatchLink]
+    .map(u => normalizeDirectDownloadUrl(u))
+    .filter(Boolean);
+
+  const uniqueDlUrls = [];
+  for (const u of dlCandidates) {
+    if (!uniqueDlUrls.includes(u)) uniqueDlUrls.push(u);
+  }
+
+  downloadServers = uniqueDlUrls.map((url, idx) => ({
+    url,
+    label: `⬇️ ${detectHostLabel(url, idx)}`
+  }));
+
   renderServerSwitcher();
+  renderDownloadServers();
 }
 
 function getCurrentServerUrl() {
@@ -338,6 +396,57 @@ function renderServerSwitcher() {
   });
 }
 
+function renderDownloadServers() {
+  const grids = [$("dlServersHome"), $("dlServersWatch")];
+  const statuses = [$("dlStatusHome"), $("dlStatusWatch")];
+
+  grids.forEach((grid, idx) => {
+    if (!grid) return;
+    grid.innerHTML = "";
+    const statusEl = statuses[idx];
+
+    if (!downloadServers.length) {
+      if (statusEl) statusEl.textContent = "غير متوفر";
+      const msg = document.createElement("div");
+      msg.style.color = "#888";
+      msg.style.fontSize = ".84rem";
+      msg.textContent = "لا توجد روابط تحميل متاحة حالياً.";
+      grid.appendChild(msg);
+      return;
+    }
+
+    if (statusEl) {
+      statusEl.textContent = `${downloadServers.length} سيرفر متاح`;
+    }
+
+    downloadServers.forEach((srv) => {
+      const link = document.createElement("a");
+      link.className = "dl-srv-btn";
+      link.href = srv.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      if (activeFileName) {
+        link.setAttribute("download", activeFileName);
+      }
+      link.textContent = srv.label;
+      link.addEventListener("click", () => {
+        openAd();
+      });
+      grid.appendChild(link);
+    });
+  });
+}
+
+function toggleDownloadPanel(context) {
+  const panel = context === "watch" ? $("dlPanelWatch") : $("dlPanelHome");
+  if (!panel) return;
+  openAd();
+  panel.classList.toggle("open");
+  if (panel.classList.contains("open")) {
+    panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+}
+
 function selectServer(index) {
   if (!serverList[index]) return;
   activeServerIndex = index;
@@ -345,16 +454,6 @@ function selectServer(index) {
   if (location.hash === "#watch") {
     buildPlayer();
   }
-}
-
-function triggerHostOpen(url) {
-  const a = document.createElement("a");
-  a.href = url;
-  a.target = "_blank";
-  a.rel = "noopener noreferrer";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
 }
 
 function syncEpisodeUI() {
@@ -408,6 +507,7 @@ function render() {
   window.scrollTo({ top: 0, behavior: "smooth" });
   if (watching) {
     renderServerSwitcher();
+    renderDownloadServers();
     buildPlayer();
   } else {
     stopPlayer();
@@ -498,16 +598,6 @@ function handleWatch() {
   }
   openAd();
   go("watch");
-}
-
-function handleDownload() {
-  const target = normalizeHostEmbed(activeDownloadLink || activeWatchLink || getCurrentServerUrl());
-  if (!target) {
-    alert("رابط التحميل غير متوفر حالياً.");
-    return;
-  }
-  openAd();
-  triggerHostOpen(target);
 }
 
 syncEpisodeUI();
