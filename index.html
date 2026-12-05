@@ -205,12 +205,18 @@ const rawWatchLink    = "%%WATCH_LINK%%";
 const has = (v, n) => Boolean(v && String(v).trim() && String(v).trim() !== PH(n));
 const $ = id => document.getElementById(id);
 
+function extractStreamtapeId(url) {
+  if (!url) return "";
+  const m = String(url).trim().match(/streamtape\.(?:com|net|xyz|to)\/(?:v|e)\/([a-zA-Z0-9_-]+)/i);
+  return (m && m[1]) ? m[1] : "";
+}
+
 function normalizeStreamtapeEmbed(url) {
   if (!url) return "";
   const clean = String(url).trim();
-  const m = clean.match(/streamtape\.(?:com|net|xyz|to)\/(?:v|e)\/([a-zA-Z0-9_-]+)/i);
-  if (m && m[1]) {
-    return `https://streamtape.com/e/${m[1]}`;
+  const fileId = extractStreamtapeId(clean);
+  if (fileId) {
+    return `https://streamtape.com/e/${fileId}`;
   }
   return clean;
 }
@@ -221,6 +227,41 @@ const episodeId = (qs.get("id") || qs.get("ep") || "").trim();
 let activeFileName     = has(rawFileName, "FILE_NAME") ? rawFileName.trim() : (qs.get("name") || "").trim();
 let activeDownloadLink = has(rawDownloadLink, "DOWNLOAD_LINK") ? rawDownloadLink.trim() : (qs.get("download") || "").trim();
 let activeWatchLink    = has(rawWatchLink, "WATCH_LINK") ? rawWatchLink.trim() : (qs.get("stream") || qs.get("watch") || "").trim();
+
+let isDownloadingDirect = false;
+
+async function resolveDirectDownloadUrl(rawUrl) {
+  const clean = String(rawUrl || "").trim();
+  if (!clean) return "";
+  const fileId = extractStreamtapeId(clean);
+  if (!fileId) return clean;
+
+  try {
+    const ticketRes = await fetch(`https://api.streamtape.com/file/dlticket?file=${encodeURIComponent(fileId)}`);
+    const ticketData = await ticketRes.json();
+    const ticket = ticketData && ticketData.result && ticketData.result.ticket;
+    if (!ticket) return clean;
+
+    const dlRes = await fetch(
+      `https://api.streamtape.com/file/dl?file=${encodeURIComponent(fileId)}&ticket=${encodeURIComponent(ticket)}`
+    );
+    const dlData = await dlRes.json();
+    const directUrl = dlData && dlData.result && dlData.result.url;
+    if (directUrl) return String(directUrl).trim();
+  } catch (_) {}
+
+  return clean;
+}
+
+function triggerDirectFileDownload(url, suggestedName) {
+  const a = document.createElement("a");
+  a.href = url;
+  if (suggestedName) a.setAttribute("download", suggestedName);
+  a.setAttribute("rel", "noopener");
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
 
 function getPlayerSrc() {
   const candidate = activeWatchLink || activeDownloadLink || "";
@@ -350,14 +391,26 @@ function handleWatch() {
   go("watch");
 }
 
-function handleDownload() {
+async function handleDownload() {
   const target = activeDownloadLink || activeWatchLink || "";
   if (!target) {
     alert("رابط التحميل غير متوفر حالياً.");
     return;
   }
+  if (isDownloadingDirect) return;
+  isDownloadingDirect = true;
   openAd();
-  window.location.href = target;
+
+  try {
+    const directUrl = await resolveDirectDownloadUrl(target);
+    if (directUrl) {
+      triggerDirectFileDownload(directUrl, activeFileName || "episode.mp4");
+    } else {
+      alert("تعذر تجهيز رابط التحميل المباشر حالياً.");
+    }
+  } finally {
+    setTimeout(() => { isDownloadingDirect = false; }, 1200);
+  }
 }
 
 syncEpisodeUI();
