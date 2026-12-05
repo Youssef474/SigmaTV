@@ -57,7 +57,7 @@ body{
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:14px;padding:16px 10px;font-size:1.1rem;font-weight:900;color:#fff;cursor:pointer;text-decoration:none;transition:transform .25s var(--ease),box-shadow .25s,background .25s,border-color .25s;position:relative;overflow:hidden}
 .btn svg{width:22px;height:22px;flex:none}
 .btn:active{transform:scale(.97)}
-.btn:focus-visible,.back:focus-visible,.logo:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.btn:focus-visible,.back:focus-visible,.logo:focus-visible,.srv-btn:focus-visible,.srv-ext:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .btn-watch{background:linear-gradient(135deg,#f40612,var(--red-deep));box-shadow:0 8px 28px rgba(229,9,20,.5)}
 .btn-watch:hover{transform:translateY(-3px);box-shadow:0 14px 38px rgba(229,9,20,.75)}
 .btn-watch::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%);transform:translateX(120%);transition:transform .7s var(--ease)}
@@ -71,6 +71,15 @@ body{
 .back{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:#fff;padding:9px 16px;border-radius:999px;font-weight:700;font-size:.88rem;cursor:pointer;transition:background .25s,transform .25s var(--ease)}
 .back:hover{background:rgba(255,255,255,.12);transform:translateX(3px)}
 .now{font-size:.95rem;font-weight:700;direction:ltr;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;color:#ddd}
+
+.server-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px}
+.server-tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.srv-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#ddd;font-size:.86rem;font-weight:700;cursor:pointer;transition:all .22s var(--ease)}
+.srv-btn:hover{background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.28)}
+.srv-btn.active{background:linear-gradient(135deg,#f40612,var(--red-deep));border-color:rgba(255,255,255,.2);color:#fff;box-shadow:0 6px 20px rgba(229,9,20,.38)}
+.srv-ext{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#fff;text-decoration:none;font-size:.84rem;font-weight:700;transition:all .22s var(--ease)}
+.srv-ext:hover{background:rgba(255,255,255,.1);border-color:#fff}
+
 .player{position:relative;aspect-ratio:16/9;background:#000;border-radius:18px;overflow:hidden;border:1px solid rgba(229,9,20,.35);box-shadow:0 24px 70px rgba(0,0,0,.8),0 0 50px rgba(229,9,20,.18)}
 .player video,.player iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;opacity:0;transition:opacity .6s var(--ease)}
 .player.ready video,.player.ready iframe{opacity:1}
@@ -161,6 +170,11 @@ body{
       <div class="now" id="nowPlaying"></div>
     </div>
 
+    <div class="server-bar" id="serverBar">
+      <div class="server-tabs" id="serverTabs"></div>
+      <a class="srv-ext" id="externalOpenBtn" href="#" target="_blank" rel="noopener noreferrer">↗️ فتح السيرفر خارجياً</a>
+    </div>
+
     <div class="player" id="player">
       <div class="loader"><div class="spin"></div><span id="loaderText">جاري تجهيز المشغل...</span></div>
     </div>
@@ -205,20 +219,35 @@ const rawWatchLink    = "%%WATCH_LINK%%";
 const has = (v, n) => Boolean(v && String(v).trim() && String(v).trim() !== PH(n));
 const $ = id => document.getElementById(id);
 
-function extractStreamtapeId(url) {
+function extractDoodId(url) {
   if (!url) return "";
-  const m = String(url).trim().match(/streamtape\.(?:com|net|xyz|to)\/(?:v|e)\/([a-zA-Z0-9_-]+)/i);
+  const m = String(url).trim().match(/(?:dood|ds2play|myvidplay|d0o0d)\.[a-z0-9.-]+\/(?:e|d|v)\/([a-zA-Z0-9_-]+)/i);
   return (m && m[1]) ? m[1] : "";
 }
 
-function normalizeStreamtapeEmbed(url) {
+function extractUqloadId(url) {
+  if (!url) return "";
+  const m = String(url).trim().match(/uqload\.[a-z0-9.-]+\/(?:embed-)?([a-zA-Z0-9_-]+)/i);
+  return (m && m[1]) ? m[1] : "";
+}
+
+function normalizeHostEmbed(url) {
   if (!url) return "";
   const clean = String(url).trim();
-  const fileId = extractStreamtapeId(clean);
-  if (fileId) {
-    return `https://streamtape.com/e/${fileId}`;
-  }
+  const doodId = extractDoodId(clean);
+  if (doodId) return `https://dood.to/e/${doodId}`;
+  const uqId = extractUqloadId(clean);
+  if (uqId) return `https://uqload.vc/embed-${uqId}.html`;
   return clean;
+}
+
+function detectHostLabel(url, index) {
+  const clean = String(url || "").toLowerCase();
+  if (clean.includes("uqload")) return `سيرفر ${index + 1} (Uqload)`;
+  if (clean.includes("dood") || clean.includes("ds2play") || clean.includes("myvidplay") || clean.includes("d0o0d")) {
+    return `سيرفر ${index + 1} (DoodStream)`;
+  }
+  return `سيرفر ${index + 1}`;
 }
 
 const qs = new URLSearchParams(location.search);
@@ -228,44 +257,85 @@ let activeFileName     = has(rawFileName, "FILE_NAME") ? rawFileName.trim() : (q
 let activeDownloadLink = has(rawDownloadLink, "DOWNLOAD_LINK") ? rawDownloadLink.trim() : (qs.get("download") || "").trim();
 let activeWatchLink    = has(rawWatchLink, "WATCH_LINK") ? rawWatchLink.trim() : (qs.get("stream") || qs.get("watch") || "").trim();
 
-let isDownloadingDirect = false;
+let serverList = [];
+let activeServerIndex = 0;
 
-async function resolveDirectDownloadUrl(rawUrl) {
-  const clean = String(rawUrl || "").trim();
-  if (!clean) return "";
-  const fileId = extractStreamtapeId(clean);
-  if (!fileId) return clean;
+function rebuildServerList() {
+  const candidates = [activeWatchLink, activeDownloadLink]
+    .map(u => normalizeHostEmbed(u))
+    .filter(Boolean);
 
-  try {
-    const ticketRes = await fetch(`https://api.streamtape.com/file/dlticket?file=${encodeURIComponent(fileId)}`);
-    const ticketData = await ticketRes.json();
-    const ticket = ticketData && ticketData.result && ticketData.result.ticket;
-    if (!ticket) return clean;
+  const uniqueUrls = [];
+  for (const u of candidates) {
+    if (!uniqueUrls.includes(u)) uniqueUrls.push(u);
+  }
 
-    const dlRes = await fetch(
-      `https://api.streamtape.com/file/dl?file=${encodeURIComponent(fileId)}&ticket=${encodeURIComponent(ticket)}`
-    );
-    const dlData = await dlRes.json();
-    const directUrl = dlData && dlData.result && dlData.result.url;
-    if (directUrl) return String(directUrl).trim();
-  } catch (_) {}
+  serverList = uniqueUrls.map((url, idx) => ({
+    url,
+    label: detectHostLabel(url, idx)
+  }));
 
-  return clean;
+  if (activeServerIndex >= serverList.length) {
+    activeServerIndex = 0;
+  }
+  renderServerSwitcher();
 }
 
-function triggerDirectFileDownload(url, suggestedName) {
+function getCurrentServerUrl() {
+  if (serverList.length > 0 && serverList[activeServerIndex]) {
+    return serverList[activeServerIndex].url;
+  }
+  return normalizeHostEmbed(activeWatchLink || activeDownloadLink || "");
+}
+
+function renderServerSwitcher() {
+  const tabsEl = $("serverTabs");
+  const extBtn = $("externalOpenBtn");
+  const currentUrl = getCurrentServerUrl();
+
+  if (extBtn) {
+    extBtn.href = currentUrl || "#";
+  }
+
+  if (!tabsEl) return;
+  tabsEl.innerHTML = "";
+
+  if (!serverList.length) {
+    const emptySpan = document.createElement("span");
+    emptySpan.style.color = "#888";
+    emptySpan.style.fontSize = ".82rem";
+    emptySpan.textContent = "لا توجد سيرفرات متاحة حالياً";
+    tabsEl.appendChild(emptySpan);
+    return;
+  }
+
+  serverList.forEach((srv, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "srv-btn" + (idx === activeServerIndex ? " active" : "");
+    btn.textContent = srv.label;
+    btn.addEventListener("click", () => selectServer(idx));
+    tabsEl.appendChild(btn);
+  });
+}
+
+function selectServer(index) {
+  if (!serverList[index]) return;
+  activeServerIndex = index;
+  renderServerSwitcher();
+  if (location.hash === "#watch") {
+    buildPlayer();
+  }
+}
+
+function triggerHostOpen(url) {
   const a = document.createElement("a");
   a.href = url;
-  if (suggestedName) a.setAttribute("download", suggestedName);
-  a.setAttribute("rel", "noopener");
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
   document.body.appendChild(a);
   a.click();
   a.remove();
-}
-
-function getPlayerSrc() {
-  const candidate = activeWatchLink || activeDownloadLink || "";
-  return normalizeStreamtapeEmbed(candidate);
 }
 
 function syncEpisodeUI() {
@@ -276,6 +346,7 @@ function syncEpisodeUI() {
   } else {
     $("fileName").textContent = "حلقة جاهزة للمشاهدة والتحميل";
   }
+  rebuildServerList();
 }
 
 async function resolveEpisodeFromFirebase() {
@@ -316,7 +387,12 @@ function render() {
   $("view-home").classList.toggle("active", !watching);
   $("view-watch").classList.toggle("active", watching);
   window.scrollTo({ top: 0, behavior: "smooth" });
-  if (watching) buildPlayer(); else stopPlayer();
+  if (watching) {
+    renderServerSwitcher();
+    buildPlayer();
+  } else {
+    stopPlayer();
+  }
 }
 
 window.addEventListener("hashchange", render);
@@ -339,13 +415,13 @@ function showError(msg) {
   const p = $("player");
   p.classList.remove("ready");
   p.classList.add("error");
-  $("loaderText").textContent = msg;
+  $("loaderText").innerHTML = msg;
 }
 
 function buildPlayer() {
   stopPlayer();
   const p = $("player");
-  const src = getPlayerSrc();
+  const src = getCurrentServerUrl();
   if (!src) {
     return showError("رابط المشاهدة غير متوفر حالياً.");
   }
@@ -361,7 +437,7 @@ function buildPlayer() {
     el.setAttribute("controlsList", "nodownload");
     el.src = src;
     el.addEventListener("loadeddata", () => p.classList.add("ready"));
-    el.addEventListener("error", () => showError("تعذر تشغيل الفيديو مباشرة. جرّب التحميل أو افتح الرابط."));
+    el.addEventListener("error", () => showError("تعذر تشغيل الفيديو مباشرة. جرّب سيرفر آخر أو افتح الرابط خارجياً."));
   } else {
     el = document.createElement("iframe");
     el.src = src;
@@ -369,7 +445,7 @@ function buildPlayer() {
     el.setAttribute("allowfullscreen", "true");
     el.setAttribute("webkitallowfullscreen", "true");
     el.setAttribute("mozallowfullscreen", "true");
-    el.referrerPolicy = "origin";
+    el.referrerPolicy = "no-referrer";
     el.allow = "autoplay; fullscreen; picture-in-picture";
     el.addEventListener("load", () => {
       setTimeout(() => {
@@ -382,7 +458,7 @@ function buildPlayer() {
 }
 
 function handleWatch() {
-  const src = getPlayerSrc();
+  const src = getCurrentServerUrl();
   if (!src) {
     alert("رابط المشاهدة غير متوفر حالياً.");
     return;
@@ -391,26 +467,14 @@ function handleWatch() {
   go("watch");
 }
 
-async function handleDownload() {
-  const target = activeDownloadLink || activeWatchLink || "";
+function handleDownload() {
+  const target = normalizeHostEmbed(activeDownloadLink || activeWatchLink || getCurrentServerUrl());
   if (!target) {
     alert("رابط التحميل غير متوفر حالياً.");
     return;
   }
-  if (isDownloadingDirect) return;
-  isDownloadingDirect = true;
   openAd();
-
-  try {
-    const directUrl = await resolveDirectDownloadUrl(target);
-    if (directUrl) {
-      triggerDirectFileDownload(directUrl, activeFileName || "episode.mp4");
-    } else {
-      alert("تعذر تجهيز رابط التحميل المباشر حالياً.");
-    }
-  } finally {
-    setTimeout(() => { isDownloadingDirect = false; }, 1200);
-  }
+  triggerHostOpen(target);
 }
 
 syncEpisodeUI();
