@@ -420,21 +420,60 @@ function renderDownloadServers() {
     }
 
     downloadServers.forEach((srv) => {
-      const link = document.createElement("a");
-      link.className = "dl-srv-btn";
-      link.href = srv.url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      if (activeFileName) {
-        link.setAttribute("download", activeFileName);
-      }
-      link.textContent = srv.label;
-      link.addEventListener("click", () => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "dl-srv-btn";
+      btn.textContent = srv.label;
+      btn.addEventListener("click", async () => {
         openAd();
+        await startDirectServerDownload(srv.url, btn);
       });
-      grid.appendChild(link);
+      grid.appendChild(btn);
     });
   });
+}
+
+function triggerAnchorDownload(href, filename) {
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = filename || "episode.mp4";
+  a.rel = "noopener noreferrer";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+async function startDirectServerDownload(url, btnEl) {
+  if (!url) return;
+  const filename = activeFileName || "episode.mp4";
+  const isDirectMedia = /\.(mp4|webm|ogg|mkv|m3u8|mp3|zip)(\?|#|$)/i.test(url);
+
+  if (!isDirectMedia) {
+    triggerAnchorDownload(url, filename);
+    return;
+  }
+
+  const origText = btnEl ? btnEl.textContent : "";
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.textContent = "⏳ جاري بدء التحميل...";
+  }
+
+  try {
+    const resp = await fetch(url, { mode: "cors" });
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    const blob = await resp.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    triggerAnchorDownload(blobUrl, filename);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 30000);
+  } catch (_) {
+    triggerAnchorDownload(url, filename);
+  } finally {
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.textContent = origText;
+    }
+  }
 }
 
 function toggleDownloadPanel(context) {
