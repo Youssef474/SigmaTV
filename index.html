@@ -57,7 +57,7 @@ body{
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:14px;padding:16px 10px;font-size:1.1rem;font-weight:900;color:#fff;cursor:pointer;text-decoration:none;transition:transform .25s var(--ease),box-shadow .25s,background .25s,border-color .25s;position:relative;overflow:hidden}
 .btn svg{width:22px;height:22px;flex:none}
 .btn:active{transform:scale(.97)}
-.btn:focus-visible,.back:focus-visible,.logo:focus-visible,.srv-btn:focus-visible,.srv-ext:focus-visible,.dl-srv-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.btn:focus-visible,.back:focus-visible,.logo:focus-visible,.srv-btn:focus-visible,.srv-dlg-btn:focus-visible,.dl-srv-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .btn-watch{background:linear-gradient(135deg,#f40612,var(--red-deep));box-shadow:0 8px 28px rgba(229,9,20,.5)}
 .btn-watch:hover{transform:translateY(-3px);box-shadow:0 14px 38px rgba(229,9,20,.75)}
 .btn-watch::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%);transform:translateX(120%);transition:transform .7s var(--ease)}
@@ -85,10 +85,25 @@ body{
 .srv-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#ddd;font-size:.86rem;font-weight:700;cursor:pointer;transition:all .22s var(--ease)}
 .srv-btn:hover{background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.28)}
 .srv-btn.active{background:linear-gradient(135deg,#f40612,var(--red-deep));border-color:rgba(255,255,255,.2);color:#fff;box-shadow:0 6px 20px rgba(229,9,20,.38)}
-.srv-ext{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#fff;text-decoration:none;font-size:.84rem;font-weight:700;transition:all .22s var(--ease)}
-.srv-ext:hover{background:rgba(255,255,255,.1);border-color:#fff}
+.srv-dlg-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:.84rem;font-weight:700;cursor:pointer;transition:all .22s var(--ease)}
+.srv-dlg-btn:hover{background:rgba(255,255,255,.13);border-color:#fff}
 
-.player{position:relative;aspect-ratio:16/9;background:#000;border-radius:18px;overflow:hidden;border:1px solid rgba(229,9,20,.35);box-shadow:0 24px 70px rgba(0,0,0,.8),0 0 50px rgba(229,9,20,.18)}
+/* in-page server switcher dialog */
+.srv-dialog-backdrop{position:fixed;inset:0;z-index:999;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.72);backdrop-filter:blur(6px)}
+.srv-dialog-backdrop.open{display:flex;animation:enter .25s var(--ease) both}
+.srv-dialog{width:100%;max-width:440px;background:#11141d;border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:22px 20px;box-shadow:0 24px 70px rgba(0,0,0,.85),0 0 40px rgba(229,9,20,.14);text-align:right;display:flex;flex-direction:column;gap:14px}
+.srv-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.srv-dialog-title{font-size:1.05rem;font-weight:900;color:#fff}
+.srv-dialog-close{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font-size:1rem;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s}
+.srv-dialog-close:hover{background:rgba(229,9,20,.25)}
+.srv-dialog-sub{font-size:.84rem;color:var(--muted);line-height:1.6}
+.srv-dialog-list{display:flex;flex-direction:column;gap:10px}
+.srv-choice{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#fff;font-size:.94rem;font-weight:800;cursor:pointer;transition:all .2s var(--ease)}
+.srv-choice:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.28)}
+.srv-choice.active{background:linear-gradient(135deg,#f40612,var(--red-deep));border-color:rgba(255,255,255,.24);box-shadow:0 8px 24px rgba(229,9,20,.35)}
+.srv-tag{font-size:.74rem;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15)}
+
+.player{position:relative;aspect-ratio:16/9;background:#000;border-radius:18px;overflow:hidden;border:1px solid rgba(229,9,255,.35);box-shadow:0 24px 70px rgba(0,0,0,.8),0 0 50px rgba(229,9,20,.18)}
 .player video,.player iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;opacity:0;transition:opacity .6s var(--ease)}
 .player.ready video,.player.ready iframe{opacity:1}
 .loader{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--muted);font-size:.85rem;transition:opacity .4s}
@@ -196,6 +211,11 @@ body{
       <div class="now" id="nowPlaying"></div>
     </div>
 
+    <div class="server-bar" id="serverBar">
+      <div class="server-tabs" id="serverTabs"></div>
+      <button type="button" class="srv-dlg-btn" onclick="openServerDialog()">🔀 نافذة التنقل بين السيرفرات</button>
+    </div>
+
     <div class="player" id="player">
       <div class="loader"><div class="spin"></div><span id="loaderText">جاري تجهيز المشغل...</span></div>
     </div>
@@ -243,6 +263,18 @@ body{
 </script>
 <script data-cfasync="false" src="https://bancadeltempoidea.org/22/3fa1b5e597775a279576934a0f6500b5"></script></div>
   <div class="footer">&copy; 2026 SIGMA TV - All Rights Reserved</div>
+</div>
+
+<!-- IN-PAGE SERVER SWITCHER MODAL -->
+<div class="srv-dialog-backdrop" id="serverDialog" role="dialog" aria-modal="true" aria-labelledby="srvDialogTitle">
+  <div class="srv-dialog">
+    <div class="srv-dialog-head">
+      <h2 class="srv-dialog-title" id="srvDialogTitle">التنقل بين سيرفرات المشاهدة</h2>
+      <button type="button" class="srv-dialog-close" onclick="closeServerDialog()" aria-label="إغلاق">✕</button>
+    </div>
+    <p class="srv-dialog-sub">اختر السيرفر المطلوب لتبديل المشغل فوراً داخل نفس الصفحة دون الخروج منها.</p>
+    <div class="srv-dialog-list" id="serverDialogList"></div>
+  </div>
 </div>
 
 <script>
@@ -368,6 +400,7 @@ function rebuildServerList() {
   }));
 
   renderServerSwitcher();
+  renderServerDialogList();
   renderDownloadServers();
 }
 
@@ -380,13 +413,6 @@ function getCurrentServerUrl() {
 
 function renderServerSwitcher() {
   const tabsEl = $("serverTabs");
-  const extBtn = $("externalOpenBtn");
-  const currentUrl = getCurrentServerUrl();
-
-  if (extBtn) {
-    extBtn.href = currentUrl || "#";
-  }
-
   if (!tabsEl) return;
   tabsEl.innerHTML = "";
 
@@ -408,6 +434,61 @@ function renderServerSwitcher() {
     tabsEl.appendChild(btn);
   });
 }
+
+function renderServerDialogList() {
+  const listEl = $("serverDialogList");
+  if (!listEl) return;
+  listEl.innerHTML = "";
+
+  if (!serverList.length) {
+    const empty = document.createElement("div");
+    empty.style.color = "#888";
+    empty.style.fontSize = ".86rem";
+    empty.textContent = "لا توجد سيرفرات مشاهدة متاحة حالياً.";
+    listEl.appendChild(empty);
+    return;
+  }
+
+  serverList.forEach((srv, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "srv-choice" + (idx === activeServerIndex ? " active" : "");
+
+    const nameSpan = document.createElement("span");
+    nameSpan.textContent = srv.label;
+
+    const statusSpan = document.createElement("span");
+    statusSpan.className = "srv-tag";
+    statusSpan.textContent = idx === activeServerIndex ? "قيد التشغيل" : "تشغيل هنا";
+
+    btn.appendChild(nameSpan);
+    btn.appendChild(statusSpan);
+    btn.addEventListener("click", () => {
+      selectServer(idx);
+      closeServerDialog();
+    });
+    listEl.appendChild(btn);
+  });
+}
+
+function openServerDialog() {
+  renderServerDialogList();
+  const dlg = $("serverDialog");
+  if (dlg) dlg.classList.add("open");
+}
+
+function closeServerDialog() {
+  const dlg = $("serverDialog");
+  if (dlg) dlg.classList.remove("open");
+}
+
+$("serverDialog").addEventListener("click", (e) => {
+  if (e.target === $("serverDialog")) closeServerDialog();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeServerDialog();
+});
 
 function renderDownloadServers() {
   const grids = [$("dlServersHome"), $("dlServersWatch")];
@@ -503,6 +584,7 @@ function selectServer(index) {
   if (!serverList[index]) return;
   activeServerIndex = index;
   renderServerSwitcher();
+  renderServerDialogList();
   if (location.hash === "#watch") {
     buildPlayer();
   }
@@ -559,9 +641,11 @@ function render() {
   window.scrollTo({ top: 0, behavior: "smooth" });
   if (watching) {
     renderServerSwitcher();
+    renderServerDialogList();
     renderDownloadServers();
     buildPlayer();
   } else {
+    closeServerDialog();
     stopPlayer();
   }
 }
@@ -608,7 +692,7 @@ function buildPlayer() {
     el.setAttribute("controlsList", "nodownload");
     el.src = src;
     el.addEventListener("loadeddata", () => p.classList.add("ready"));
-    el.addEventListener("error", () => showError("تعذر تشغيل الفيديو مباشرة. جرّب سيرفر آخر أو افتح الرابط خارجياً."));
+    el.addEventListener("error", () => showError("تعذر تشغيل الفيديو مباشرة. جرّب سيرفر آخر من قائمة التنقل."));
   } else {
     el = document.createElement("iframe");
     el.src = src;
@@ -625,10 +709,7 @@ function buildPlayer() {
       }, 300);
     });
     el.addEventListener("error", () => {
-      const safeHref = src.replace(/"/g, "&quot;");
-      showError(
-        `تعذر عرض السيرفر داخل الإطار المدمج.<br><a href="${safeHref}" target="_blank" rel="noopener noreferrer" style="color:#fff;text-decoration:underline;font-weight:700;">اضغط هنا لفتح الفيديو مباشرة</a>`
-      );
+      showError("تعذر عرض السيرفر داخل الإطار المدمج. جرّب التبديل إلى سيرفر آخر من قائمة التنقل.");
     });
     if (isDood) {
       setTimeout(() => {
