@@ -231,13 +231,31 @@ function extractUqloadId(url) {
   return (m && m[1]) ? m[1] : "";
 }
 
+function getDoodOrigin(url) {
+  if (!url) return "https://dood.to";
+  const m = String(url).trim().match(/https?:\/\/((?:www\.)?(?:dood|ds2play|myvidplay|d0o0d)\.[a-z0-9.-]+)/i);
+  return (m && m[1]) ? `https://${m[1].replace(/^www\./i, "")}` : "https://dood.to";
+}
+
+function getUqloadOrigin(url) {
+  if (!url) return "https://uqload.vc";
+  const m = String(url).trim().match(/https?:\/\/((?:www\.)?uqload\.[a-z0-9.-]+)/i);
+  return (m && m[1]) ? `https://${m[1].replace(/^www\./i, "")}` : "https://uqload.vc";
+}
+
 function normalizeHostEmbed(url) {
   if (!url) return "";
   const clean = String(url).trim();
   const doodId = extractDoodId(clean);
-  if (doodId) return `https://dood.to/e/${doodId}`;
+  if (doodId) {
+    const origin = getDoodOrigin(clean);
+    return `${origin}/e/${doodId}`;
+  }
   const uqId = extractUqloadId(clean);
-  if (uqId) return `https://uqload.vc/embed-${uqId}.html`;
+  if (uqId) {
+    const origin = getUqloadOrigin(clean);
+    return `${origin}/embed-${uqId}.html`;
+  }
   return clean;
 }
 
@@ -445,13 +463,27 @@ function buildPlayer() {
     el.setAttribute("allowfullscreen", "true");
     el.setAttribute("webkitallowfullscreen", "true");
     el.setAttribute("mozallowfullscreen", "true");
-    el.referrerPolicy = "no-referrer";
+    el.referrerPolicy = "no-referrer-when-downgrade";
     el.allow = "autoplay; fullscreen; picture-in-picture";
+    const isDood = Boolean(extractDoodId(src));
     el.addEventListener("load", () => {
       setTimeout(() => {
         if (!p.classList.contains("error")) p.classList.add("ready");
-      }, 250);
+      }, 300);
     });
+    el.addEventListener("error", () => {
+      const safeHref = src.replace(/"/g, "&quot;");
+      showError(
+        `تعذر عرض السيرفر داخل الإطار المدمج.<br><a href="${safeHref}" target="_blank" rel="noopener noreferrer" style="color:#fff;text-decoration:underline;font-weight:700;">اضغط هنا لفتح الفيديو مباشرة</a>`
+      );
+    });
+    if (isDood) {
+      setTimeout(() => {
+        if (!p.classList.contains("ready") && !p.classList.contains("error")) {
+          p.classList.add("ready");
+        }
+      }, 1500);
+    }
   }
 
   p.appendChild(el);
