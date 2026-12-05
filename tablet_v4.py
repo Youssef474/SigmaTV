@@ -311,9 +311,15 @@ def run_publisher_bot(token, dedicated_series):
     markup = types.InlineKeyboardMarkup(row_width=1)
     for ep in episodes:
       etitle = ep.get("episode_name", "Ep")
-      link = ep.get("download_link", "#")
+      dl_link = (ep.get("download_link") or "").strip()
+      st_link = (ep.get("stream_link") or "").strip()
+      primary_download = dl_link or st_link or "#"
       file_name = build_uploaded_filename(etitle)
-      web_url = f"{WEBSITE_DOMAIN}/?download={urllib.parse.quote(link)}&name={urllib.parse.quote(file_name)}"
+      web_url = (
+          f"{WEBSITE_DOMAIN}/?download={urllib.parse.quote(primary_download)}"
+          f"&stream={urllib.parse.quote(st_link)}"
+          f"&name={urllib.parse.quote(file_name)}"
+      )
       markup.add(types.InlineKeyboardButton(f"▶️ {etitle}", url=web_url))
     markup.add(
         types.InlineKeyboardButton(

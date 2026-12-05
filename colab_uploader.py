@@ -16,12 +16,16 @@ from extractor import get_direct_download_link
 # ==========================================
 # Uploader Bot Core Settings (Google Colab)
 # ==========================================
-TELEGRAM_BOT_TOKEN = "9052379107:AAHdqwdK_hZ9RMpOytiiYCJjDjroxa7Xl5Q"
+TELEGRAM_BOT_TOKEN = "9052379107:AAF1ZpHYOo7m-R6sr54ZcqHMjropzutfqtg"
 BOT_UPLOADER = telebot.TeleBot(TELEGRAM_BOT_TOKEN)
-GOFILE_TOKEN = "KKZQ3y3CmjNB950FCwg5KXtxsfrKUsxV"
 ADMIN_IDS = [7679712660]
 CHANNEL_ID = "@Sigma1TV"
 STATS_DASHBOARD_URL = "https://sigmatv.vercel.app/stats.html"
+
+# إعدادات API المشاهدة (Streamtape) والتحميل (Uploady)
+STREAMTAPE_LOGIN = "9c27ae00844719c7666a"
+STREAMTAPE_KEY = "MXljz3lXRwtmVVm"
+UPLOADY_API_KEY = "1210093q1ontfqjlbbze08"
 
 # إعدادات رابط Firebase Realtime Database
 FIREBASE_DB_URL = "https://sigma1tv-default-rtdb.firebaseio.com"
@@ -167,7 +171,18 @@ def is_valid_downloaded_file(file_path: str) -> tuple[bool, str]:
 # ==========================================
 # Firebase REST Database Functions
 # ==========================================
-def save_upload(user_id, series_name, season_name, episode_name, file_name, download_link, main_id, season_id, ep_id):
+def save_upload(
+    user_id,
+    series_name,
+    season_name,
+    episode_name,
+    file_name,
+    stream_link,
+    download_link,
+    main_id=None,
+    season_id=None,
+    ep_id=None,
+):
     entry_id = str(int(datetime.datetime.utcnow().timestamp() * 1000))
     new_entry = {
         "id": entry_id,
@@ -176,17 +191,18 @@ def save_upload(user_id, series_name, season_name, episode_name, file_name, down
         "season_name": season_name,
         "episode_name": episode_name,
         "file_name": file_name,
-        "download_link": download_link,
+        "stream_link": stream_link or "",
+        "download_link": download_link or "",
         "main_id": main_id,
         "season_id": season_id,
         "ep_id": ep_id,
-        "upload_date": str(datetime.datetime.utcnow())
+        "upload_date": str(datetime.datetime.utcnow()),
     }
     try:
         url = f"{FIREBASE_DB_URL}/uploads/{entry_id}.json"
         res = requests.put(url, json=new_entry, timeout=20)
         if res.status_code == 200:
-            print("💾 Saved to Firebase successfully!")
+            print("💾 Saved Streamtape + Uploady links to Firebase successfully!")
             return True
         else:
             print(f"⚠️ Firebase Save Status: {res.status_code} | {res.text}")
@@ -232,28 +248,6 @@ def clear_all_uploads():
         requests.delete(url, timeout=20)
     except Exception as e:
         print(f"⚠️ Firebase Clear Error: {e}")
-
-
-def get_cached_triple_ids(series_name, season_name, episode_name):
-    data = get_all_uploads()
-    main_id = season_id = ep_id = None
-
-    for d in data:
-        if d.get("series_name") == series_name:
-            main_id = d.get("main_id")
-            if d.get("season_name") == season_name:
-                season_id = d.get("season_id")
-                if d.get("episode_name") == episode_name:
-                    ep_id = d.get("ep_id")
-                    return main_id, season_id, ep_id
-
-    for d in data:
-        if d.get("series_name") == series_name:
-            main_id = d.get("main_id")
-            if d.get("season_name") == season_name:
-                season_id = d.get("season_id")
-                break
-    return main_id, season_id, None
 
 
 # ==========================================
@@ -304,73 +298,92 @@ def delete_publisher_bot(token):
 
 
 # ==========================================
-# Gofile Nested Upload Functions
+# Streamtape (Stream) & Uploady (Download) Upload Functions
 # ==========================================
-def get_gofile_server():
+def upload_to_streamtape(file_path: str, file_display_name: str):
+    """يرفع الملف على Streamtape ويرجع رابط المشاهدة المباشر (Embed)"""
     try:
-        response = requests.get("https://api.gofile.io/servers", timeout=20)
-        if response.status_code == 200:
-            data = response.json()
-            if data.get("status") == "ok":
-                return data.get("data", {}).get("servers", [{}])[0].get("name")
-        return None
-    except Exception as e:
-        print(f"Error server: {e}")
-        return None
+        url_res = requests.get(
+            "https://api.streamtape.com/file/ul",
+            params={"login": STREAMTAPE_LOGIN, "key": STREAMTAPE_KEY},
+            timeout=30,
+        )
+        url_data = url_res.json()
+        if url_data.get("status") != 200:
+            print(f"⚠️ Streamtape get upload URL error: {url_data}")
+            return None
 
+        upload_endpoint = url_data.get("result", {}).get("url")
+        if not upload_endpoint:
+            return None
 
-def create_gofile_folder(folder_name, parent_folder_id, token):
-    url = "https://api.gofile.io/contents/createFolder"
-    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
-    payload = {"parentFolderId": parent_folder_id, "folderName": folder_name, "public": "true"}
-    try:
-        response = requests.post(url, json=payload, headers=headers, timeout=20)
-        res_json = response.json()
-        if response.status_code == 200 and res_json.get("status") == "ok":
-            return res_json.get("data", {}).get("id")
+        with open(file_path, "rb") as f:
+            up_res = requests.post(
+                upload_endpoint,
+                files={"file1": (file_display_name, f)},
+                timeout=600,
+            )
+        up_data = up_res.json()
+        if up_data.get("status") == 200:
+            result = up_data.get("result", {})
+            file_id = result.get("id")
+            if file_id:
+                return f"https://streamtape.com/e/{file_id}"
+            return result.get("url")
+        print(f"⚠️ Streamtape upload error: {up_data}")
     except Exception as e:
-        print(f"Error folder creation: {e}")
+        print(f"❌ Streamtape upload exception: {e}")
     return None
 
 
-def upload_single_file_to_gofile(file_path, series_name, season_name, folder_episode_name, file_display_name, token):
-    server = get_gofile_server()
-    if not server:
-        return None, None, None, None
-
-    BASE_PARENT_ID = "e1501792-651b-4a78-a060-e71734d9fe0b"
-    main_id, season_id, ep_id = get_cached_triple_ids(series_name, season_name, folder_episode_name)
-
-    if not main_id:
-        main_id = create_gofile_folder(series_name, BASE_PARENT_ID, token)
-        if not main_id:
-            return None, None, None, None
-
-    if not season_id:
-        season_id = create_gofile_folder(season_name, main_id, token)
-        if not season_id:
-            return None, None, None, None
-
-    if not ep_id:
-        ep_id = create_gofile_folder(folder_episode_name, season_id, token)
-        if not ep_id:
-            return None, None, None, None
-
-    upload_url = f"https://{server}.gofile.io/contents/uploadfile"
+def upload_to_uploady(file_path: str, file_display_name: str):
+    """يرفع الملف على Uploady ويرجع رابط التحميل"""
     try:
-        with open(file_path, "rb") as file_data:
-            files = {"file": (file_display_name, file_data)}
-            headers = {"Authorization": f"Bearer {token}"}
-            data = {"folderId": ep_id}
-            response = requests.post(upload_url, data=data, files=files, headers=headers, timeout=120)
-            res_json = response.json()
+        srv_res = requests.get(
+            "https://uploady.io/api/upload/server",
+            params={"key": UPLOADY_API_KEY},
+            timeout=30,
+        )
+        srv_data = srv_res.json()
+        upload_server = (
+            srv_data.get("result")
+            or srv_data.get("url")
+            or "https://uploady.io/api/upload/file"
+        )
 
-        if response.status_code == 200 and res_json.get("status") == "ok":
-            return res_json.get("data", {}).get("downloadPage"), main_id, season_id, ep_id
-        return None, None, None, None
+        with open(file_path, "rb") as f:
+            up_res = requests.post(
+                upload_server,
+                data={"key": UPLOADY_API_KEY},
+                files={"file": (file_display_name, f)},
+                timeout=600,
+            )
+        up_data = up_res.json()
+        if str(up_data.get("status")) in ("200", "ok", "true") or "result" in up_data:
+            res_obj = up_data.get("result")
+            file_code = None
+            if isinstance(res_obj, list) and res_obj:
+                file_code = res_obj[0].get("file_code") or res_obj[0].get("code")
+                if res_obj[0].get("url"):
+                    return res_obj[0].get("url")
+            elif isinstance(res_obj, dict):
+                file_code = res_obj.get("file_code") or res_obj.get("code")
+                if res_obj.get("url"):
+                    return res_obj.get("url")
+
+            if file_code:
+                return f"https://uploady.io/{file_code}"
+        print(f"⚠️ Uploady upload error: {up_data}")
     except Exception as e:
-        print(f"Upload exception: {e}")
-        return None, None, None, None
+        print(f"❌ Uploady upload exception: {e}")
+    return None
+
+
+def upload_episode_hosts(file_path: str, file_display_name: str):
+    """يرفع الحلقة على سيرفر المشاهدة (Streamtape) وسيرفر التحميل (Uploady)"""
+    stream_link = upload_to_streamtape(file_path, file_display_name)
+    download_link = upload_to_uploady(file_path, file_display_name)
+    return stream_link, download_link
 
 
 # ==========================================
@@ -422,7 +435,7 @@ def send_welcome(message):
         return
     BOT_UPLOADER.reply_to(
         message,
-        "🚀 **أهلاً يا سيجما! (نسخة الرفع)**\n\n• ابعت فيديو/ملف مباشرة مع التسمية `المسلسل / الموسم / الحلقة`\n• أو اختار من القائمة تحت للرفع من الروابط:",
+        "🚀 **أهلاً يا سيجما! (نسخة الرفع - Streamtape + Uploady)**\n\n• ابعت فيديو/ملف مباشرة مع التسمية `المسلسل / الموسم / الحلقة`\n• أو اختار من القائمة تحت للرفع من الروابط:",
         reply_markup=main_menu_markup(),
         parse_mode="Markdown"
     )
@@ -465,7 +478,7 @@ def manage_main_menu_callback(call):
         return
     try:
         BOT_UPLOADER.edit_message_text(
-            "🚀 **لوحة تحكم الرفع (Firebase + GoFile)**\nاختر العملية المطلوبة:",
+            "🚀 **لوحة تحكم الرفع (Firebase + Streamtape + Uploady)**\nاختر العملية المطلوبة:",
             chat_id=call.message.chat.id, message_id=call.message.message_id, reply_markup=main_menu_markup(), parse_mode="Markdown"
         )
     except Exception:
@@ -738,37 +751,39 @@ def process_single_link_download_and_upload(message):
             return
 
         BOT_UPLOADER.edit_message_text(
-            "📤 جاري الرفع إلى GoFile...",
+            "📤 جاري الرفع إلى Streamtape (مشاهدة) و Uploady (تحميل)...",
             chat_id=status_msg.chat.id,
             message_id=status_msg.message_id,
         )
-        glink, m_id, s_id, e_id = upload_single_file_to_gofile(
-            tpath, series_name, season_name, folder_ep_name, file_display_name, GOFILE_TOKEN
-        )
+        stream_link, download_link = upload_episode_hosts(tpath, file_display_name)
         if os.path.exists(tpath):
             os.remove(tpath)
 
-        if glink:
+        if stream_link or download_link:
             save_upload(
                 message.from_user.id,
                 series_name,
                 season_name,
                 db_ep_name,
                 file_display_name,
-                glink,
-                m_id,
-                s_id,
-                e_id,
+                stream_link,
+                download_link,
             )
             BOT_UPLOADER.edit_message_text(
-                f"✅ **تم رفع وحفظ الحلقة في Firebase بنجاح!**\n\n• المسلسل: **{series_name}**\n• الموسم: **{season_name}**\n• الحلقة: `{db_ep_name}`\n• اسم الملف: `{file_display_name}`\n• رابط GoFile: `{glink}`",
+                f"✅ **تم رفع وحفظ الحلقة في Firebase بنجاح!**\n\n"
+                f"• المسلسل: **{series_name}**\n"
+                f"• الموسم: **{season_name}**\n"
+                f"• الحلقة: `{db_ep_name}`\n"
+                f"• اسم الملف: `{file_display_name}`\n"
+                f"• 🎬 Streamtape: `{stream_link or 'فشل الرفع'}`\n"
+                f"• ⬇️ Uploady: `{download_link or 'فشل الرفع'}`",
                 chat_id=status_msg.chat.id,
                 message_id=status_msg.message_id,
                 parse_mode="Markdown",
             )
         else:
             BOT_UPLOADER.edit_message_text(
-                "❌ فشل الرفع إلى GoFile!",
+                "❌ فشل الرفع إلى Streamtape و Uploady!",
                 chat_id=status_msg.chat.id,
                 message_id=status_msg.message_id,
             )
@@ -936,7 +951,7 @@ def process_zip_download_and_upload(message):
             return
 
         BOT_UPLOADER.edit_message_text(
-            f"🚀 تم العثور على {len(extracted_files)} حلقة. جاري الرفع والحفظ في Firebase...",
+            f"🚀 تم العثور على {len(extracted_files)} حلقة. جاري الرفع إلى Streamtape و Uploady والحفظ في Firebase...",
             chat_id=status_msg.chat.id,
             message_id=status_msg.message_id,
         )
@@ -947,25 +962,21 @@ def process_zip_download_and_upload(message):
             db_ep_name, file_display_name = format_episode_names(series_name, season_name, folder_ep_name, "720p")
             print(f"⬆️ Uploading [{idx}/{len(extracted_files)}]: {file_path} as {file_display_name}")
             try:
-                glink, m_id, s_id, e_id = upload_single_file_to_gofile(
-                    file_path, series_name, season_name, folder_ep_name, file_display_name, GOFILE_TOKEN
-                )
-                if glink:
+                stream_link, download_link = upload_episode_hosts(file_path, file_display_name)
+                if stream_link or download_link:
                     save_upload(
                         message.from_user.id,
                         series_name,
                         season_name,
                         db_ep_name,
                         file_display_name,
-                        glink,
-                        m_id,
-                        s_id,
-                        e_id,
+                        stream_link,
+                        download_link,
                     )
                     success_count += 1
-                    print(f"✅ Uploaded {db_ep_name}: {glink}")
+                    print(f"✅ Uploaded {db_ep_name} | Stream: {stream_link} | Download: {download_link}")
                 else:
-                    print(f"⚠️ GoFile returned empty link for {db_ep_name} ({file_path})")
+                    print(f"⚠️ Streamtape & Uploady returned empty links for {db_ep_name} ({file_path})")
             except Exception as ep_err:
                 print(f"❌ Failed uploading {db_ep_name} ({file_path}): {ep_err}")
 
@@ -1004,7 +1015,7 @@ def handle_docs_videos(message):
     folder_ep_name = parts[2] if len(parts) >= 3 and parts[2] else "Episode 1"
     db_ep_name, dis_name = format_episode_names(series_name, season_name, folder_ep_name, "720p")
 
-    sent_msg = BOT_UPLOADER.reply_to(message, "⏳ جاري تحميل الفيديو ورفعه لـ GoFile...")
+    sent_msg = BOT_UPLOADER.reply_to(message, "⏳ جاري تحميل الفيديو ورفعه إلى Streamtape و Uploady...")
     fid = message.video.file_id if message.video else message.document.file_id
     finfo = BOT_UPLOADER.get_file(fid)
     dfile = BOT_UPLOADER.download_file(finfo.file_path)
@@ -1013,13 +1024,25 @@ def handle_docs_videos(message):
     with open(tpath, "wb") as nf:
         nf.write(dfile)
 
-    glink, m_id, s_id, e_id = upload_single_file_to_gofile(tpath, series_name, season_name, folder_ep_name, dis_name, GOFILE_TOKEN)
+    stream_link, download_link = upload_episode_hosts(tpath, dis_name)
     if os.path.exists(tpath):
         os.remove(tpath)
-    if glink:
-        save_upload(message.from_user.id, series_name, season_name, db_ep_name, dis_name, glink, m_id, s_id, e_id)
+    if stream_link or download_link:
+        save_upload(
+            message.from_user.id,
+            series_name,
+            season_name,
+            db_ep_name,
+            dis_name,
+            stream_link,
+            download_link,
+        )
         BOT_UPLOADER.edit_message_text(
-            f"✅ تم الرفع والحفظ في Firebase بنجاح!\n\n• الحلقة: `{db_ep_name}`\n• اسم الملف: `{dis_name}`\n• الرابط: {glink}",
+            f"✅ تم الرفع والحفظ في Firebase بنجاح!\n\n"
+            f"• الحلقة: `{db_ep_name}`\n"
+            f"• اسم الملف: `{dis_name}`\n"
+            f"• 🎬 Streamtape: `{stream_link or 'فشل الرفع'}`\n"
+            f"• ⬇️ Uploady: `{download_link or 'فشل الرفع'}`",
             chat_id=sent_msg.chat.id,
             message_id=sent_msg.message_id,
             parse_mode="Markdown",
@@ -1132,8 +1155,6 @@ def delete_join_leave_messages(message):
         print(f"Could not delete service message: {e}")
 
 
-
-
 @BOT_UPLOADER.callback_query_handler(func=lambda call: call.data == "toggle_clean_join_leave")
 def toggle_clean_join_leave_callback(call):
     global auto_clean_join_leave
@@ -1151,7 +1172,7 @@ def toggle_clean_join_leave_callback(call):
 
     try:
         BOT_UPLOADER.edit_message_text(
-            f"🚀 **لوحة تحكم الرفع (Firebase + GoFile)**\n• مسح رسائل الدخول/الخروج: **{status_label}**\nاختر العملية المطلوبة:",
+            f"🚀 **لوحة تحكم الرفع (Firebase + Streamtape + Uploady)**\n• مسح رسائل الدخول/الخروج: **{status_label}**\nاختر العملية المطلوبة:",
             chat_id=call.message.chat.id,
             message_id=call.message.message_id,
             reply_markup=main_menu_markup(),
@@ -1161,10 +1182,8 @@ def toggle_clean_join_leave_callback(call):
         pass
 
 
-
-        
 if __name__ == "__main__":
-    print("🚀 COLAB UPLOADER BOT RUNNING (FIREBASE + GOFILE)...")
+    print("🚀 COLAB UPLOADER BOT RUNNING (FIREBASE + STREAMTAPE + UPLOADY)...")
     while True:
         try:
             BOT_UPLOADER.infinity_polling(timeout=60, long_polling_timeout=60)
