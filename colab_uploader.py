@@ -9,6 +9,13 @@ import rarfile
 import shutil
 import re
 import subprocess
+import mimetypes
+
+try:
+    from requests_toolbelt.multipart.encoder import MultipartEncoder
+except ImportError:  # على كولاب: !pip install -q requests_toolbelt
+    subprocess.run(["pip", "install", "-q", "requests_toolbelt"], check=False)
+    from requests_toolbelt.multipart.encoder import MultipartEncoder
 
 # استيراد ميزة الـ Extractor لاستخراج الروابط المباشرة (1cloudfile & updown.cam)
 from extractor import get_direct_download_link
@@ -16,16 +23,19 @@ from extractor import get_direct_download_link
 # ==========================================
 # Uploader Bot Core Settings (Google Colab)
 # ==========================================
-TELEGRAM_BOT_TOKEN = "9052379107:AAF1ZpHYOo7m-R6sr54ZcqHMjropzutfqtg"
+TELEGRAM_BOT_TOKEN = "9052379107:AAGYOfRwRvk4RZqxXtV6MaCkf6L-NijJEOw"
 BOT_UPLOADER = telebot.TeleBot(TELEGRAM_BOT_TOKEN)
 ADMIN_IDS = [7679712660]
 CHANNEL_ID = "@Sigma1TV"
 STATS_DASHBOARD_URL = "https://sigmatv.vercel.app/stats.html"
 
-# إعدادات API المشاهدة (Streamtape) والتحميل (Uploady)
-STREAMTAPE_LOGIN = "9c27ae00844719c7666a"
-STREAMTAPE_KEY = "MXljz3lXRwtmVVm"
-UPLOADY_API_KEY = "1210093q1ontfqjlbbze08"
+# إعدادات API المشاهدة والتحميل (Uqload.vc + DoodStream)
+UQLOAD_API_KEY = "162119yioo7woi9vi8zowf"
+DOODSTREAM_API_KEY = "583380ayena11yr5kgn4u4"
+UQLOAD_BASE_URL = "https://uqload.vc"
+DOODSTREAM_API_BASE = "https://doodapi.com/api"
+MIXDROP_API_KEY = "UAddQ39uJPnmtTqyqG22"
+SAVEFILES_API_KEY = "16614io618ngsrfe1xxa9"
 
 # إعدادات رابط Firebase Realtime Database
 FIREBASE_DB_URL = "https://sigma1tv-default-rtdb.firebaseio.com"
@@ -34,6 +44,7 @@ FIREBASE_DB_URL = "https://sigma1tv-default-rtdb.firebaseio.com"
 MIN_VALID_FILE_BYTES = 1 * 1024 * 1024
 
 user_states = {}
+auto_clean_join_leave = True  # شغال أوتوماتيك من البداية، وتقدر تتحكم فيه من الزرار
 
 
 def _parse_iso_ts(iso_str: str) -> float:
@@ -182,8 +193,11 @@ def save_upload(
     main_id=None,
     season_id=None,
     ep_id=None,
+    hosts=None,
 ):
-    entry_id = str(int(datetime.datetime.utcnow().timestamp() * 1000))
+    entry_id = str(int(datetime.datetime.now(datetime.timezone.utc).timestamp() * 1000))
+    clean_stream = (stream_link or "").strip()
+    clean_download = (download_link or clean_stream).strip()
     new_entry = {
         "id": entry_id,
         "user_id": user_id,
@@ -191,24 +205,27 @@ def save_upload(
         "season_name": season_name,
         "episode_name": episode_name,
         "file_name": file_name,
-        "stream_link": stream_link or "",
-        "download_link": download_link or "",
+        "stream_link": clean_stream,
+        "download_link": clean_download,
+        # كل السيرفرات الأربعة (الفاضي بيتشال تلقائي): doodstream / uqload / mixdrop / savefiles
+        "servers": {k: v for k, v in (hosts or {}).items() if v},
+        "links": [v for v in (hosts or {}).values() if v],
         "main_id": main_id,
         "season_id": season_id,
         "ep_id": ep_id,
-        "upload_date": str(datetime.datetime.utcnow()),
+        "upload_date": str(datetime.datetime.now(datetime.timezone.utc)),
     }
     try:
         url = f"{FIREBASE_DB_URL}/uploads/{entry_id}.json"
         res = requests.put(url, json=new_entry, timeout=20)
         if res.status_code == 200:
-            print("💾 Saved Streamtape + Uploady links to Firebase successfully!")
-            return True
+            print(f"💾 Saved {len([v for v in (hosts or {}).values() if v])}/4 host links to Firebase successfully!")
+            return entry_id
         else:
             print(f"⚠️ Firebase Save Status: {res.status_code} | {res.text}")
     except Exception as e:
         print(f"⚠️ Firebase Save Error: {e}")
-    return False
+    return None
 
 
 def get_all_uploads():
@@ -258,7 +275,7 @@ def save_publisher_bot(bot_token, assigned_series):
     for item in data:
         if item.get("token") == bot_token:
             return False
-    pub_id = str(int(datetime.datetime.utcnow().timestamp() * 1000))
+    pub_id = str(int(datetime.datetime.now(datetime.timezone.utc).timestamp() * 1000))
     try:
         url = f"{FIREBASE_DB_URL}/publishers/{pub_id}.json"
         res = requests.put(url, json={"id": pub_id, "token": bot_token, "series": assigned_series}, timeout=20)
@@ -298,92 +315,494 @@ def delete_publisher_bot(token):
 
 
 # ==========================================
-# Streamtape (Stream) & Uploady (Download) Upload Functions
+# Video Hosts Upload Functions (Docs Exact)
 # ==========================================
-def upload_to_streamtape(file_path: str, file_display_name: str):
-    """يرفع الملف على Streamtape ويرجع رابط المشاهدة المباشر (Embed)"""
-    try:
-        url_res = requests.get(
-            "https://api.streamtape.com/file/ul",
-            params={"login": STREAMTAPE_LOGIN, "key": STREAMTAPE_KEY},
-            timeout=30,
+MIXDROP_UPLOAD_URL = "https://ul.mixdrop.ag/api"
+MIXDROP_EMAIL = "kingy8658@gmail.com"
+
+
+def _extract_code_from_url(url: str) -> str:
+    if not url:
+        return ""
+    m = re.search(
+        r"(?:dood|ds2play|myvidplay|d0o0d|uqload|mixdrop|savefiles)\.[a-z0-9.-]+/(?:e|d|f|v)?/?([a-zA-Z0-9_-]+)",
+        str(url).strip(),
+        re.I,
+    )
+    return m.group(1) if m else ""
+
+
+class _ChunkedFileReader:
+    """قراءة الملف على دفعات ثابتة مع الحفاظ على طول الملف لـ requests/urllib3."""
+
+    def __init__(self, file_path: str, chunk_size: int = 512 * 1024):
+        self.file_path = file_path
+        self.chunk_size = chunk_size
+        self.length = os.path.getsize(file_path)
+        self._fp = open(file_path, "rb")
+
+    def read(self, n: int = -1) -> bytes:
+        to_read = self.chunk_size if n is None or n < 0 else min(n, self.chunk_size)
+        data = self._fp.read(to_read)
+        if not data:
+            self.close()
+        return data
+
+    def close(self) -> None:
+        if not self._fp.closed:
+            self._fp.close()
+
+    def __len__(self) -> int:
+        return self.length
+
+    def __del__(self) -> None:
+        self.close()
+
+
+def _post_file(poster, url: str, file_path: str, clean_name: str, mime_type: str,
+               fields: dict, timeout=(20, 900), file_field: str = "file"):
+    """
+    رفع بالـ Streaming الحقيقي: الملف بيتقرا ويتبعت على دفعات صغيرة (8KB) بدل ما يتحمل كله في الرام
+    ويتبعت في sendall واحدة (واللي كانت بتطلّع: 'The write operation timed out').
+    ملحوظة: الحقول النصية لازم تيجي قبل الملف.
+    """
+    with open(file_path, "rb") as fp:
+        encoder = MultipartEncoder(
+            fields={**fields, file_field: (clean_name, fp, mime_type)}
         )
-        url_data = url_res.json()
-        if url_data.get("status") != 200:
-            print(f"⚠️ Streamtape get upload URL error: {url_data}")
-            return None
+        return poster.post(
+            url,
+            data=encoder,
+            headers={"Content-Type": encoder.content_type},
+            timeout=timeout,
+        )
 
-        upload_endpoint = url_data.get("result", {}).get("url")
-        if not upload_endpoint:
-            return None
 
+def _probe_server_reachable(upload_url: str, timeout_sec: float = 5.0) -> bool:
+    if not upload_url:
+        return False
+    try:
+        r = requests.head(upload_url, timeout=(4.0, timeout_sec), allow_redirects=True)
+        if r.status_code < 500:
+            return True
+    except Exception:
+        pass
+    try:
+        r = requests.get(upload_url, timeout=(4.0, timeout_sec), allow_redirects=True, stream=True)
+        r.close()
+        return r.status_code < 500
+    except Exception:
+        return False
+
+
+def _sanitize_upload_filename(name: str) -> str:
+    base = os.path.basename((name or "episode.mp4").strip())
+    base = re.sub(r'[\\/:*?"<>|]+', "-", base)
+    base = re.sub(r"\s+", "-", base).strip("-.")
+    if not base:
+        base = "episode.mp4"
+    if not base.lower().endswith((".mp4", ".mkv", ".avi", ".mov", ".webm")):
+        base = f"{base}.mp4"
+    return base
+
+
+def _has_video_signature(file_path: str) -> bool:
+    """يتحقق أن الملف يبدأ بتوقيع فيديو حقيقي (MP4/ISO-BMFF أو MKV/WebM أو AVI)."""
+    try:
         with open(file_path, "rb") as f:
-            up_res = requests.post(
-                upload_endpoint,
-                files={"file1": (file_display_name, f)},
-                timeout=600,
-            )
-        up_data = up_res.json()
-        if up_data.get("status") == 200:
-            result = up_data.get("result", {})
-            file_id = result.get("id")
-            if file_id:
-                return f"https://streamtape.com/e/{file_id}"
-            return result.get("url")
-        print(f"⚠️ Streamtape upload error: {up_data}")
+            head = f.read(32)
+        if len(head) < 12:
+            return False
+        if b"ftyp" in head[4:16]:
+            return True
+        if head.startswith(b"\x1a\x45\xdf\xa3"):
+            return True
+        if head.startswith(b"RIFF") and head[8:12] == b"AVI ":
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def _ensure_valid_video_container(file_path: str) -> str:
+    """لو الملف بامتداد فيديو لكن توقيع الرأس مش فيديو حقيقي، يحاول إصلاح الحاوية عبر ffmpeg بدون إعادة ترميز."""
+    if not file_path or not os.path.exists(file_path):
+        return file_path
+    if _has_video_signature(file_path):
+        return file_path
+    if shutil.which("ffmpeg") is None:
+        return file_path
+
+    fixed_path = f"{file_path}.remux.mp4"
+    if os.path.exists(fixed_path):
+        os.remove(fixed_path)
+
+    cmd = ["ffmpeg", "-y", "-i", file_path, "-c", "copy", "-movflags", "+faststart", fixed_path]
+    try:
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+        if res.returncode == 0 and os.path.exists(fixed_path) and os.path.getsize(fixed_path) > MIN_VALID_FILE_BYTES:
+            print(f"🛠️ Remuxed container successfully -> {fixed_path}")
+            return fixed_path
     except Exception as e:
-        print(f"❌ Streamtape upload exception: {e}")
+        print(f"⚠️ ffmpeg remux skipped/failed: {e}")
+
+    if os.path.exists(fixed_path):
+        os.remove(fixed_path)
+    return file_path
+
+
+def upload_to_doodstream(file_path: str, file_display_name: str, retries: int = 3):
+    """
+    حسب توثيق DoodStream:
+    GET https://doodapi.com/api/upload/server?key={your_api_key}
+    ثم POST multipart/form-data إلى رابط السيرفر بـ file و api_key.
+    """
+    if not file_path or not os.path.exists(file_path):
+        return None
+
+    clean_name = _sanitize_upload_filename(file_display_name)
+    mime_type = mimetypes.guess_type(clean_name)[0] or "video/mp4"
+    tried_servers = set()
+
+    for attempt in range(1, retries + 1):
+        reader = None
+        try:
+            srv_res = requests.get(
+                f"{DOODSTREAM_API_BASE}/upload/server",
+                params={"key": DOODSTREAM_API_KEY},
+                timeout=(12, 25),
+            )
+            srv_data = srv_res.json()
+            upload_url = str(srv_data.get("result") or "").strip()
+            if not upload_url or srv_data.get("status") != 200:
+                print(f"⚠️ DoodStream get upload URL error (attempt {attempt}): {srv_data}")
+                time.sleep(2)
+                continue
+
+            tried_servers.add(upload_url)
+            print(f"⬆️ DoodStream attempt [{attempt}/{retries}] -> {upload_url}")
+            up_res = _post_file(
+                requests, upload_url, file_path, clean_name, mime_type,
+                {"api_key": DOODSTREAM_API_KEY},
+            )
+            up_data = up_res.json()
+            if up_data.get("status") == 200 and isinstance(up_data.get("result"), list) and up_data["result"]:
+                item = up_data["result"][0]
+                file_code = item.get("file_code") or _extract_code_from_url(
+                    item.get("protected_embed") or item.get("download_url") or ""
+                )
+                if file_code:
+                    return f"https://dood.to/e/{file_code}"
+                if item.get("protected_embed"):
+                    return str(item["protected_embed"]).strip()
+            print(f"⚠️ DoodStream upload error (attempt {attempt}): {up_data}")
+        except Exception as e:
+            print(f"❌ DoodStream exception (attempt {attempt}): {e}")
+        finally:
+            if reader is not None:
+                reader.close()
+        time.sleep(2)
     return None
 
 
-def upload_to_uploady(file_path: str, file_display_name: str):
-    """يرفع الملف على Uploady ويرجع رابط التحميل"""
-    try:
-        srv_res = requests.get(
-            "https://uploady.io/api/upload/server",
-            params={"key": UPLOADY_API_KEY},
-            timeout=30,
-        )
-        srv_data = srv_res.json()
-        upload_server = (
-            srv_data.get("result")
-            or srv_data.get("url")
-            or "https://uploady.io/api/upload/file"
-        )
+def upload_to_uqload(file_path: str, file_display_name: str, retries: int = 2):
+    """
+    حسب توثيق Uqload (XFileSharing):
+    POST multipart/form-data يحتوي على key و file (بالإضافة إلى file_title) ويرجع files[0].filecode.
+    """
+    if not file_path or not os.path.exists(file_path):
+        print(f"❌ Uqload file not found: {file_path}")
+        return None
 
-        with open(file_path, "rb") as f:
-            up_res = requests.post(
-                upload_server,
-                data={"key": UPLOADY_API_KEY},
-                files={"file": (file_display_name, f)},
-                timeout=600,
+    file_size = os.path.getsize(file_path)
+    clean_name = _sanitize_upload_filename(file_display_name)
+    file_title = os.path.splitext(clean_name)[0]
+    mime_type = mimetypes.guess_type(clean_name)[0] or "video/mp4"
+
+    session = requests.Session()
+    session.headers.update({
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/124.0.0.0 Safari/537.36"
+        ),
+        "Connection": "close",
+    })
+
+    failed_urls = set()
+
+    for attempt in range(1, retries + 1):
+        upload_url = ""
+        reader = None
+        try:
+            for _ in range(3):
+                srv_res = session.get(
+                    f"{UQLOAD_BASE_URL}/api/upload/server",
+                    params={"key": UQLOAD_API_KEY},
+                    timeout=(12, 25),
+                )
+                srv_res.raise_for_status()
+                srv_data = srv_res.json()
+                candidate = (srv_data.get("result") or srv_data.get("url") or "").strip()
+                if candidate and candidate not in failed_urls:
+                    upload_url = candidate
+                    break
+
+            if not upload_url:
+                print(f"⚠️ Uqload no upload server returned (attempt {attempt}/{retries})")
+                time.sleep(2)
+                continue
+
+            print(
+                f"⬆️ Uqload attempt [{attempt}/{retries}] -> {upload_url} "
+                f"({file_size / (1024 * 1024):.1f} MB)"
             )
-        up_data = up_res.json()
-        if str(up_data.get("status")) in ("200", "ok", "true") or "result" in up_data:
-            res_obj = up_data.get("result")
-            file_code = None
-            if isinstance(res_obj, list) and res_obj:
-                file_code = res_obj[0].get("file_code") or res_obj[0].get("code")
-                if res_obj[0].get("url"):
-                    return res_obj[0].get("url")
-            elif isinstance(res_obj, dict):
-                file_code = res_obj.get("file_code") or res_obj.get("code")
-                if res_obj.get("url"):
-                    return res_obj.get("url")
+
+            up_res = _post_file(
+                session, upload_url, file_path, clean_name, mime_type,
+                {"key": UQLOAD_API_KEY, "file_title": file_title},
+            )
+
+            raw_text = up_res.text.strip()
+            try:
+                up_data = up_res.json()
+            except Exception:
+                up_data = {}
+
+            file_code = ""
+            status_msg = ""
+            if isinstance(up_data, dict):
+                files_list = up_data.get("files")
+                if isinstance(files_list, list) and files_list:
+                    first_file = files_list[0] or {}
+                    status_msg = str(first_file.get("status") or "").strip()
+                    file_code = str(
+                        first_file.get("filecode")
+                        or first_file.get("file_code")
+                        or ""
+                    ).strip()
+                if not file_code:
+                    file_code = str(
+                        up_data.get("file_code")
+                        or up_data.get("filecode")
+                        or up_data.get("code")
+                        or ""
+                    ).strip()
+                if not file_code:
+                    file_code = _extract_code_from_url(
+                        up_data.get("url") or up_data.get("embed_url") or ""
+                    )
+
+            if not file_code and raw_text:
+                file_code = _extract_code_from_url(raw_text)
 
             if file_code:
-                return f"https://uploady.io/{file_code}"
-        print(f"⚠️ Uploady upload error: {up_data}")
-    except Exception as e:
-        print(f"❌ Uploady upload exception: {e}")
+                embed_url = f"{UQLOAD_BASE_URL}/embed-{file_code}.html"
+                print(f"✅ Uqload uploaded successfully: {embed_url}")
+                return embed_url
+
+            failed_urls.add(upload_url)
+            print(
+                f"⚠️ Uqload upload error (attempt {attempt}/{retries}) "
+                f"[HTTP {up_res.status_code}] ({status_msg}): {raw_text[:250]}"
+            )
+        except requests.exceptions.Timeout:
+            if upload_url:
+                failed_urls.add(upload_url)
+            print(f"⏳ Uqload timeout (attempt {attempt}/{retries})")
+        except requests.exceptions.ConnectionError as e:
+            if upload_url:
+                failed_urls.add(upload_url)
+            print(f"🔌 Uqload connection error (attempt {attempt}/{retries}): {e}")
+        except Exception as e:
+            if upload_url:
+                failed_urls.add(upload_url)
+            print(f"❌ Uqload exception (attempt {attempt}/{retries}): {e}")
+        finally:
+            if reader is not None:
+                reader.close()
+
+        time.sleep(2)
+
+    session.close()
     return None
 
 
-def upload_episode_hosts(file_path: str, file_display_name: str):
-    """يرفع الحلقة على سيرفر المشاهدة (Streamtape) وسيرفر التحميل (Uploady)"""
-    stream_link = upload_to_streamtape(file_path, file_display_name)
-    download_link = upload_to_uploady(file_path, file_display_name)
-    return stream_link, download_link
+def upload_to_mixdrop(file_path: str, file_display_name: str, retries: int = 2):
+    """
+    حسب توثيق Mixdrop المرفق:
+    REQUEST URL: https://ul.mixdrop.ag/api
+    METHOD: POST
+    FORM ENCODING: multipart/form-data
+    PARAMETERS: email (required), key (required), file (required), folder (optional)
+    RESULT: {"success": true, "result": {"fileref": "...", "url": "...", "embedurl": "..."}}
+    """
+    if not file_path or not os.path.exists(file_path):
+        return None
+
+    clean_name = _sanitize_upload_filename(file_display_name)
+    mime_type = mimetypes.guess_type(clean_name)[0] or "video/mp4"
+
+    for attempt in range(1, retries + 1):
+        reader = None
+        try:
+            print(f"⬆️ Mixdrop attempt [{attempt}/{retries}] -> {MIXDROP_UPLOAD_URL}")
+            up_res = _post_file(
+                requests, MIXDROP_UPLOAD_URL, file_path, clean_name, mime_type,
+                {"email": MIXDROP_EMAIL, "key": MIXDROP_API_KEY},
+            )
+            raw_text = up_res.text.strip()
+            try:
+                up_data = up_res.json()
+            except Exception:
+                up_data = {}
+
+            if isinstance(up_data, dict) and up_data.get("success") is True:
+                result = up_data.get("result") or {}
+                embed_url = str(result.get("embedurl") or result.get("embed_url") or "").strip()
+                fileref = str(result.get("fileref") or "").strip()
+                if embed_url:
+                    print(f"✅ Mixdrop uploaded successfully: {embed_url}")
+                    return embed_url
+                if fileref:
+                    link = f"https://mixdrop.ag/e/{fileref}"
+                    print(f"✅ Mixdrop uploaded successfully: {link}")
+                    return link
+
+            print(f"⚠️ Mixdrop upload response (attempt {attempt}): {raw_text[:250]}")
+        except Exception as e:
+            print(f"❌ Mixdrop exception (attempt {attempt}): {e}")
+        finally:
+            if reader is not None:
+                reader.close()
+        time.sleep(2)
+
+    return None
+
+
+def upload_to_savefiles(file_path: str, file_display_name: str, retries: int = 2):
+    """
+    حسب توثيق SaveFiles المرفق:
+    POST multipart/form-data مع key و file (بالإضافة إلى file_title) ويرجع files[0].filecode.
+    """
+    if not file_path or not os.path.exists(file_path):
+        return None
+
+    clean_name = _sanitize_upload_filename(file_display_name)
+    file_title = os.path.splitext(clean_name)[0]
+    mime_type = mimetypes.guess_type(clean_name)[0] or "video/mp4"
+
+    for attempt in range(1, retries + 1):
+        upload_url = ""
+        reader = None
+        try:
+            srv_res = requests.get(
+                "https://savefiles.com/api/upload/server",
+                params={"key": SAVEFILES_API_KEY},
+                timeout=(15, 30),
+            )
+            srv_res.raise_for_status()
+            srv_data = srv_res.json()
+            upload_url = str(srv_data.get("result") or srv_data.get("url") or "").strip()
+            if not upload_url:
+                print(f"⚠️ SaveFiles get upload URL error (attempt {attempt}): {srv_data}")
+                time.sleep(2)
+                continue
+
+            print(f"⬆️ SaveFiles attempt [{attempt}/{retries}] -> {upload_url}")
+            up_res = _post_file(
+                requests, upload_url, file_path, clean_name, mime_type,
+                {"key": SAVEFILES_API_KEY, "file_title": file_title},
+            )
+
+            raw_text = up_res.text.strip()
+            try:
+                up_data = up_res.json()
+            except Exception:
+                up_data = {}
+
+            file_code = ""
+            status_msg = ""
+            if isinstance(up_data, dict):
+                files_list = up_data.get("files")
+                if isinstance(files_list, list) and files_list:
+                    first_file = files_list[0] or {}
+                    status_msg = str(first_file.get("status") or "").strip()
+                    file_code = str(first_file.get("filecode") or first_file.get("file_code") or "").strip()
+                if not file_code:
+                    file_code = str(
+                        up_data.get("file_code")
+                        or up_data.get("filecode")
+                        or up_data.get("code")
+                        or ""
+                    ).strip()
+                if not file_code:
+                    file_code = _extract_code_from_url(
+                        up_data.get("url") or up_data.get("embed_url") or ""
+                    )
+            if not file_code and raw_text:
+                file_code = _extract_code_from_url(raw_text)
+
+            if file_code:
+                link = f"https://savefiles.com/e/{file_code}"
+                print(f"✅ SaveFiles uploaded successfully: {link}")
+                return link
+            print(f"⚠️ SaveFiles upload error (attempt {attempt}) ({status_msg}): {raw_text[:250]}")
+        except Exception as e:
+            print(f"❌ SaveFiles exception (attempt {attempt}): {e}")
+        finally:
+            if reader is not None:
+                reader.close()
+        time.sleep(2)
+
+    return None
+
+
+HOST_LABELS = [
+    ("doodstream", "DoodStream"),
+    ("uqload", "Uqload"),
+    ("mixdrop", "Mixdrop"),
+    ("savefiles", "SaveFiles"),
+]
+
+
+def primary_secondary(hosts: dict):
+    """أول سيرفرين نجحوا (للتوافق مع الموقع القديم: stream_link / download_link)."""
+    ok = [hosts[k] for k, _ in HOST_LABELS if hosts and hosts.get(k)]
+    primary = ok[0] if ok else None
+    secondary = ok[1] if len(ok) > 1 else primary
+    return primary, secondary
+
+
+def format_hosts_report(hosts: dict) -> str:
+    lines = []
+    for key, label in HOST_LABELS:
+        link = (hosts or {}).get(key)
+        lines.append(f"• {'✅' if link else '❌'} {label}: `{link}`" if link else f"• ❌ {label}: فشل")
+    return "\n".join(lines)
+
+
+def upload_episode_hosts(file_path: str, file_display_name: str) -> dict:
+    """يرفع الحلقة على السيرفرات الأربعة كلهم ويرجّع dict: {doodstream, uqload, mixdrop, savefiles}"""
+    ready_path = _ensure_valid_video_container(file_path)
+    remuxed = ready_path != file_path
+
+    try:
+        hosts = {
+            "doodstream": upload_to_doodstream(ready_path, file_display_name),
+            "uqload": upload_to_uqload(ready_path, file_display_name),
+            "mixdrop": upload_to_mixdrop(ready_path, file_display_name),
+            "savefiles": upload_to_savefiles(ready_path, file_display_name),
+        }
+        ok = sum(1 for v in hosts.values() if v)
+        print(f"📦 Uploaded to {ok}/4 hosts: { {k: bool(v) for k, v in hosts.items()} }")
+        return hosts
+    finally:
+        if remuxed and os.path.exists(ready_path):
+            try:
+                os.remove(ready_path)
+            except Exception:
+                pass
 
 
 # ==========================================
@@ -435,7 +854,7 @@ def send_welcome(message):
         return
     BOT_UPLOADER.reply_to(
         message,
-        "🚀 **أهلاً يا سيجما! (نسخة الرفع - Streamtape + Uploady)**\n\n• ابعت فيديو/ملف مباشرة مع التسمية `المسلسل / الموسم / الحلقة`\n• أو اختار من القائمة تحت للرفع من الروابط:",
+        "🚀 **أهلاً يا سيجما! (نسخة الرفع - 4 سيرفرات)**\n\n• ابعت فيديو/ملف مباشرة مع التسمية `المسلسل / الموسم / الحلقة`\n• أو اختار من القائمة تحت للرفع من الروابط:",
         reply_markup=main_menu_markup(),
         parse_mode="Markdown"
     )
@@ -478,7 +897,7 @@ def manage_main_menu_callback(call):
         return
     try:
         BOT_UPLOADER.edit_message_text(
-            "🚀 **لوحة تحكم الرفع (Firebase + Streamtape + Uploady)**\nاختر العملية المطلوبة:",
+            "🚀 **لوحة تحكم الرفع (Firebase + 4 Hosts)**\nاختر العملية المطلوبة:",
             chat_id=call.message.chat.id, message_id=call.message.message_id, reply_markup=main_menu_markup(), parse_mode="Markdown"
         )
     except Exception:
@@ -751,11 +1170,12 @@ def process_single_link_download_and_upload(message):
             return
 
         BOT_UPLOADER.edit_message_text(
-            "📤 جاري الرفع إلى Streamtape (مشاهدة) و Uploady (تحميل)...",
+            "📤 جاري الرفع إلى السيرفرات الأربعة (Dood / Uqload / Mixdrop / SaveFiles)...",
             chat_id=status_msg.chat.id,
             message_id=status_msg.message_id,
         )
-        stream_link, download_link = upload_episode_hosts(tpath, file_display_name)
+        hosts = upload_episode_hosts(tpath, file_display_name)
+        stream_link, download_link = primary_secondary(hosts)
         if os.path.exists(tpath):
             os.remove(tpath)
 
@@ -768,6 +1188,7 @@ def process_single_link_download_and_upload(message):
                 file_display_name,
                 stream_link,
                 download_link,
+                hosts=hosts,
             )
             BOT_UPLOADER.edit_message_text(
                 f"✅ **تم رفع وحفظ الحلقة في Firebase بنجاح!**\n\n"
@@ -775,15 +1196,14 @@ def process_single_link_download_and_upload(message):
                 f"• الموسم: **{season_name}**\n"
                 f"• الحلقة: `{db_ep_name}`\n"
                 f"• اسم الملف: `{file_display_name}`\n"
-                f"• 🎬 Streamtape: `{stream_link or 'فشل الرفع'}`\n"
-                f"• ⬇️ Uploady: `{download_link or 'فشل الرفع'}`",
+                "• السيرفرات:\n" + format_hosts_report(hosts),
                 chat_id=status_msg.chat.id,
                 message_id=status_msg.message_id,
                 parse_mode="Markdown",
             )
         else:
             BOT_UPLOADER.edit_message_text(
-                "❌ فشل الرفع إلى Streamtape و Uploady!",
+                "❌ فشل الرفع إلى السيرفرات الأربعة (Dood / Uqload / Mixdrop / SaveFiles)!",
                 chat_id=status_msg.chat.id,
                 message_id=status_msg.message_id,
             )
@@ -951,7 +1371,7 @@ def process_zip_download_and_upload(message):
             return
 
         BOT_UPLOADER.edit_message_text(
-            f"🚀 تم العثور على {len(extracted_files)} حلقة. جاري الرفع إلى Streamtape و Uploady والحفظ في Firebase...",
+            f"🚀 تم العثور على {len(extracted_files)} حلقة. جاري الرفع إلى السيرفرات الأربعة (Dood / Uqload / Mixdrop / SaveFiles) والحفظ في Firebase...",
             chat_id=status_msg.chat.id,
             message_id=status_msg.message_id,
         )
@@ -962,7 +1382,8 @@ def process_zip_download_and_upload(message):
             db_ep_name, file_display_name = format_episode_names(series_name, season_name, folder_ep_name, "720p")
             print(f"⬆️ Uploading [{idx}/{len(extracted_files)}]: {file_path} as {file_display_name}")
             try:
-                stream_link, download_link = upload_episode_hosts(file_path, file_display_name)
+                hosts = upload_episode_hosts(file_path, file_display_name)
+                stream_link, download_link = primary_secondary(hosts)
                 if stream_link or download_link:
                     save_upload(
                         message.from_user.id,
@@ -972,11 +1393,12 @@ def process_zip_download_and_upload(message):
                         file_display_name,
                         stream_link,
                         download_link,
+                        hosts=hosts,
                     )
                     success_count += 1
-                    print(f"✅ Uploaded {db_ep_name} | Stream: {stream_link} | Download: {download_link}")
+                    print(f"✅ Uploaded {db_ep_name} | Primary: {stream_link or download_link}")
                 else:
-                    print(f"⚠️ Streamtape & Uploady returned empty links for {db_ep_name} ({file_path})")
+                    print(f"⚠️ All 4 hosts returned empty link for {db_ep_name} ({file_path})")
             except Exception as ep_err:
                 print(f"❌ Failed uploading {db_ep_name} ({file_path}): {ep_err}")
 
@@ -1015,7 +1437,7 @@ def handle_docs_videos(message):
     folder_ep_name = parts[2] if len(parts) >= 3 and parts[2] else "Episode 1"
     db_ep_name, dis_name = format_episode_names(series_name, season_name, folder_ep_name, "720p")
 
-    sent_msg = BOT_UPLOADER.reply_to(message, "⏳ جاري تحميل الفيديو ورفعه إلى Streamtape و Uploady...")
+    sent_msg = BOT_UPLOADER.reply_to(message, "⏳ جاري تحميل الفيديو ورفعه إلى السيرفرات الأربعة (Dood / Uqload / Mixdrop / SaveFiles)...")
     fid = message.video.file_id if message.video else message.document.file_id
     finfo = BOT_UPLOADER.get_file(fid)
     dfile = BOT_UPLOADER.download_file(finfo.file_path)
@@ -1024,7 +1446,9 @@ def handle_docs_videos(message):
     with open(tpath, "wb") as nf:
         nf.write(dfile)
 
-    stream_link, download_link = upload_episode_hosts(tpath, dis_name)
+    hosts = upload_episode_hosts(tpath, dis_name)
+
+    stream_link, download_link = primary_secondary(hosts)
     if os.path.exists(tpath):
         os.remove(tpath)
     if stream_link or download_link:
@@ -1036,13 +1460,13 @@ def handle_docs_videos(message):
             dis_name,
             stream_link,
             download_link,
+            hosts=hosts,
         )
         BOT_UPLOADER.edit_message_text(
             f"✅ تم الرفع والحفظ في Firebase بنجاح!\n\n"
             f"• الحلقة: `{db_ep_name}`\n"
             f"• اسم الملف: `{dis_name}`\n"
-            f"• 🎬 Streamtape: `{stream_link or 'فشل الرفع'}`\n"
-            f"• ⬇️ Uploady: `{download_link or 'فشل الرفع'}`",
+            "• السيرفرات:\n" + format_hosts_report(hosts),
             chat_id=sent_msg.chat.id,
             message_id=sent_msg.message_id,
             parse_mode="Markdown",
@@ -1142,9 +1566,6 @@ def handle_channel_post_text(message):
         )
 
 
-auto_clean_join_leave = True  # شغال أوتوماتيك من البداية، وتقدر تتحكم فيه من الزرار
-
-
 @BOT_UPLOADER.message_handler(content_types=["new_chat_members", "left_chat_member"])
 def delete_join_leave_messages(message):
     if not auto_clean_join_leave:
@@ -1172,7 +1593,7 @@ def toggle_clean_join_leave_callback(call):
 
     try:
         BOT_UPLOADER.edit_message_text(
-            f"🚀 **لوحة تحكم الرفع (Firebase + Streamtape + Uploady)**\n• مسح رسائل الدخول/الخروج: **{status_label}**\nاختر العملية المطلوبة:",
+            f"🚀 **لوحة تحكم الرفع (Firebase + 4 Hosts)**\n• مسح رسائل الدخول/الخروج: **{status_label}**\nاختر العملية المطلوبة:",
             chat_id=call.message.chat.id,
             message_id=call.message.message_id,
             reply_markup=main_menu_markup(),
@@ -1183,7 +1604,7 @@ def toggle_clean_join_leave_callback(call):
 
 
 if __name__ == "__main__":
-    print("🚀 COLAB UPLOADER BOT RUNNING (FIREBASE + STREAMTAPE + UPLOADY)...")
+    print("🚀 COLAB UPLOADER BOT RUNNING (FIREBASE + 4 HOSTS)...")
     while True:
         try:
             BOT_UPLOADER.infinity_polling(timeout=60, long_polling_timeout=60)
