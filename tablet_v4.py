@@ -27,6 +27,27 @@ def _sanitize_bot_key(name: str) -> str:
   return clean.strip("_") or "publisher_bot"
 
 
+def normalize_host_embed(url: str) -> str:
+  clean = (url or "").strip()
+  if not clean:
+    return ""
+  d_m = re.search(
+      r"(?:dood|ds2play|myvidplay|d0o0d)\.[a-z0-9.-]+/(?:e|d)/([a-zA-Z0-9_-]+)",
+      clean,
+      re.I,
+  )
+  if d_m:
+    return f"https://dood.to/e/{d_m.group(1)}"
+  u_m = re.search(
+      r"uqload\.[a-z0-9.-]+/(?:embed-)?([a-zA-Z0-9_-]+)",
+      clean,
+      re.I,
+  )
+  if u_m:
+    return f"https://uqload.vc/embed-{u_m.group(1)}.html"
+  return clean
+
+
 def track_publisher_activity(bot_key: str, display_name: str, user_id, username: str = "", first_name: str = ""):
   if not user_id:
     return
@@ -41,7 +62,6 @@ def track_publisher_activity(bot_key: str, display_name: str, user_id, username:
   daily_url = f"{base_url}/daily/{day_key}.json"
 
   try:
-    # 1. تحديث بيانات المستخدم وآخر ظهور له لحساب Active Users (24h / 7d)
     existing_user = requests.get(user_url, timeout=8).json()
     prev_msgs = existing_user.get("messages", 0) if isinstance(existing_user, dict) else 0
 
@@ -57,7 +77,6 @@ def track_publisher_activity(bot_key: str, display_name: str, user_id, username:
 
     requests.patch(user_url, json=user_payload, timeout=8)
 
-    # 2. تحديث إحصائيات البوت الإجمالية
     existing_stats = requests.get(stats_url, timeout=8).json()
     total_msgs = existing_stats.get("total_messages", 0) if isinstance(existing_stats, dict) else 0
 
@@ -71,7 +90,6 @@ def track_publisher_activity(bot_key: str, display_name: str, user_id, username:
         timeout=8,
     )
 
-    # 3. تحديث عداد اليوم للرسم البياني
     existing_day = requests.get(daily_url, timeout=8).json()
     day_count = int(existing_day) if isinstance(existing_day, (int, float)) else 0
     requests.put(daily_url, json=day_count + 1, timeout=8)
@@ -311,13 +329,16 @@ def run_publisher_bot(token, dedicated_series):
     markup = types.InlineKeyboardMarkup(row_width=1)
     for ep in episodes:
       etitle = ep.get("episode_name", "Ep")
-      dl_link = (ep.get("download_link") or "").strip()
-      st_link = (ep.get("stream_link") or "").strip()
-      primary_download = dl_link or st_link or "#"
+      raw_stream = ep.get("stream_link") or ep.get("download_link") or ""
+      raw_backup = (ep.get("download_link") or raw_stream or "").strip()
+      embed_link = normalize_host_embed(raw_stream)
+      download_link = normalize_host_embed(raw_backup) or raw_backup or embed_link
       file_name = build_uploaded_filename(etitle)
+      ep_id = str(ep.get("id") or "")
       web_url = (
-          f"{WEBSITE_DOMAIN}/?download={urllib.parse.quote(primary_download)}"
-          f"&stream={urllib.parse.quote(st_link)}"
+          f"{WEBSITE_DOMAIN}/?id={urllib.parse.quote(ep_id)}"
+          f"&stream={urllib.parse.quote(embed_link)}"
+          f"&download={urllib.parse.quote(download_link)}"
           f"&name={urllib.parse.quote(file_name)}"
       )
       markup.add(types.InlineKeyboardButton(f"▶️ {etitle}", url=web_url))
