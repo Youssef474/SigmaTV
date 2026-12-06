@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <script>(function(s){s.dataset.zone='12430963',s.src='https://al5sm.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>SIGMA TV | مشاهدة وتحميل الحلقات الحصرية</title>
@@ -58,7 +57,7 @@ body{
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:14px;padding:16px 10px;font-size:1.1rem;font-weight:900;color:#fff;cursor:pointer;text-decoration:none;transition:transform .25s var(--ease),box-shadow .25s,background .25s,border-color .25s;position:relative;overflow:hidden}
 .btn svg{width:22px;height:22px;flex:none}
 .btn:active{transform:scale(.97)}
-.btn:focus-visible,.back:focus-visible,.logo:focus-visible,.srv-btn:focus-visible,.srv-dlg-btn:focus-visible,.dl-srv-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.btn:focus-visible,.back:focus-visible,.logo:focus-visible,.srv-btn:focus-visible,.srv-ext:focus-visible,.dl-srv-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .btn-watch{background:linear-gradient(135deg,#f40612,var(--red-deep));box-shadow:0 8px 28px rgba(229,9,20,.5)}
 .btn-watch:hover{transform:translateY(-3px);box-shadow:0 14px 38px rgba(229,9,20,.75)}
 .btn-watch::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%);transform:translateX(120%);transition:transform .7s var(--ease)}
@@ -86,25 +85,10 @@ body{
 .srv-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#ddd;font-size:.86rem;font-weight:700;cursor:pointer;transition:all .22s var(--ease)}
 .srv-btn:hover{background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.28)}
 .srv-btn.active{background:linear-gradient(135deg,#f40612,var(--red-deep));border-color:rgba(255,255,255,.2);color:#fff;box-shadow:0 6px 20px rgba(229,9,20,.38)}
-.srv-dlg-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:.84rem;font-weight:700;cursor:pointer;transition:all .22s var(--ease)}
-.srv-dlg-btn:hover{background:rgba(255,255,255,.13);border-color:#fff}
+.srv-ext{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#fff;text-decoration:none;font-size:.84rem;font-weight:700;transition:all .22s var(--ease)}
+.srv-ext:hover{background:rgba(255,255,255,.1);border-color:#fff}
 
-/* in-page server switcher dialog */
-.srv-dialog-backdrop{position:fixed;inset:0;z-index:999;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.72);backdrop-filter:blur(6px)}
-.srv-dialog-backdrop.open{display:flex;animation:enter .25s var(--ease) both}
-.srv-dialog{width:100%;max-width:440px;background:#11141d;border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:22px 20px;box-shadow:0 24px 70px rgba(0,0,0,.85),0 0 40px rgba(229,9,20,.14);text-align:right;display:flex;flex-direction:column;gap:14px}
-.srv-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:12px}
-.srv-dialog-title{font-size:1.05rem;font-weight:900;color:#fff}
-.srv-dialog-close{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font-size:1rem;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s}
-.srv-dialog-close:hover{background:rgba(229,9,20,.25)}
-.srv-dialog-sub{font-size:.84rem;color:var(--muted);line-height:1.6}
-.srv-dialog-list{display:flex;flex-direction:column;gap:10px}
-.srv-choice{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#fff;font-size:.94rem;font-weight:800;cursor:pointer;transition:all .2s var(--ease)}
-.srv-choice:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.28)}
-.srv-choice.active{background:linear-gradient(135deg,#f40612,var(--red-deep));border-color:rgba(255,255,255,.24);box-shadow:0 8px 24px rgba(229,9,20,.35)}
-.srv-tag{font-size:.74rem;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15)}
-
-.player{position:relative;aspect-ratio:16/9;background:#000;border-radius:18px;overflow:hidden;border:1px solid rgba(229,9,255,.35);box-shadow:0 24px 70px rgba(0,0,0,.8),0 0 50px rgba(229,9,20,.18)}
+.player{position:relative;aspect-ratio:16/9;background:#000;border-radius:18px;overflow:hidden;border:1px solid rgba(229,9,20,.35);box-shadow:0 24px 70px rgba(0,0,0,.8),0 0 50px rgba(229,9,20,.18)}
 .player video,.player iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;opacity:0;transition:opacity .6s var(--ease)}
 .player.ready video,.player.ready iframe{opacity:1}
 .loader{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--muted);font-size:.85rem;transition:opacity .4s}
@@ -149,16 +133,7 @@ body{
     </button>
   </header>
 
-  <div class="ad-zone"><script>
-  atOptions = {
-    'key' : '3fa1b5e597775a279576934a0f6500b5',
-    'format' : 'iframe',
-    'height' : 50,
-    'width' : 320,
-    'params' : {}
-  };
-</script>
-<script data-cfasync="false" src="https://bancadeltempoidea.org/22/3fa1b5e597775a279576934a0f6500b5"></script></div>
+  <div class="ad-zone"><span>MoneyTag Banner Ads Zone</span></div>
 
   <!-- HOME VIEW -->
   <main class="view active" id="view-home">
@@ -214,7 +189,7 @@ body{
 
     <div class="server-bar" id="serverBar">
       <div class="server-tabs" id="serverTabs"></div>
-      <button type="button" class="srv-dlg-btn" onclick="openServerDialog()">🔀 نافذة التنقل بين السيرفرات</button>
+      <a class="srv-ext" id="externalOpenBtn" href="#" target="_blank" rel="noopener noreferrer">↗️ فتح السيرفر خارجياً</a>
     </div>
 
     <div class="player" id="player">
@@ -253,29 +228,8 @@ body{
     </div>
   </section>
 
-  <div class="ad-zone"><script>
-  atOptions = {
-    'key' : '3fa1b5e597775a279576934a0f6500b5',
-    'format' : 'iframe',
-    'height' : 50,
-    'width' : 320,
-    'params' : {}
-  };
-</script>
-<script data-cfasync="false" src="https://bancadeltempoidea.org/22/3fa1b5e597775a279576934a0f6500b5"></script></div>
+  <div class="ad-zone"><span>MoneyTag Bottom Ads Zone</span></div>
   <div class="footer">&copy; 2026 SIGMA TV - All Rights Reserved</div>
-</div>
-
-<!-- IN-PAGE SERVER SWITCHER MODAL -->
-<div class="srv-dialog-backdrop" id="serverDialog" role="dialog" aria-modal="true" aria-labelledby="srvDialogTitle">
-  <div class="srv-dialog">
-    <div class="srv-dialog-head">
-      <h2 class="srv-dialog-title" id="srvDialogTitle">التنقل بين سيرفرات المشاهدة</h2>
-      <button type="button" class="srv-dialog-close" onclick="closeServerDialog()" aria-label="إغلاق">✕</button>
-    </div>
-    <p class="srv-dialog-sub">اختر السيرفر المطلوب لتبديل المشغل فوراً داخل نفس الصفحة دون الخروج منها.</p>
-    <div class="srv-dialog-list" id="serverDialogList"></div>
-  </div>
 </div>
 
 <script>
@@ -300,6 +254,28 @@ function extractUqloadId(url) {
   if (!url) return "";
   const m = String(url).trim().match(/uqload\.[a-z0-9.-]+\/(?:embed-)?([a-zA-Z0-9_-]+)/i);
   return (m && m[1]) ? m[1] : "";
+}
+
+function extractMixdropId(url) {
+  if (!url) return "";
+  const m = String(url).trim().match(/(?:mixdrop|mixdroop|m1xdrop|mdfx9dc8n|mxcontent)\.[a-z0-9.-]+\/(?:e|f|v)\/([a-zA-Z0-9_-]+)/i);
+  return (m && m[1]) ? m[1] : "";
+}
+
+function getMixdropOrigin(url) {
+  const m = String(url || "").trim().match(/https?:\/\/((?:www\.)?(?:mixdrop|mixdroop|m1xdrop|mdfx9dc8n|mxcontent)\.[a-z0-9.-]+)/i);
+  return (m && m[1]) ? `https://${m[1].replace(/^www\./i, "")}` : "https://mixdrop.ag";
+}
+
+function extractSavefilesId(url) {
+  if (!url) return "";
+  const m = String(url).trim().match(/savefiles\.[a-z0-9.-]+\/(?:e\/|d\/|embed-)?([a-zA-Z0-9_-]+)/i);
+  return (m && m[1]) ? m[1].replace(/\.html$/i, "") : "";
+}
+
+function getSavefilesOrigin(url) {
+  const m = String(url || "").trim().match(/https?:\/\/((?:www\.)?savefiles\.[a-z0-9.-]+)/i);
+  return (m && m[1]) ? `https://${m[1].replace(/^www\./i, "")}` : "https://savefiles.com";
 }
 
 function getDoodOrigin(url) {
@@ -328,6 +304,10 @@ function normalizeHostEmbed(url) {
     const origin = getUqloadOrigin(clean);
     return `${origin}/embed-${uqId}.html`;
   }
+  const mdId = extractMixdropId(clean);
+  if (mdId) return `${getMixdropOrigin(clean)}/e/${mdId}`;
+  const sfId = extractSavefilesId(clean);
+  if (sfId) return `${getSavefilesOrigin(clean)}/e/${sfId}`;
   return clean;
 }
 
@@ -344,12 +324,18 @@ function normalizeDirectDownloadUrl(url) {
     const origin = getUqloadOrigin(clean);
     return `${origin}/${uqId}.html`;
   }
+  const mdId = extractMixdropId(clean);
+  if (mdId) return `${getMixdropOrigin(clean)}/f/${mdId}`;
+  const sfId = extractSavefilesId(clean);
+  if (sfId) return `${getSavefilesOrigin(clean)}/${sfId}`;
   return clean;
 }
 
 function detectHostLabel(url, index) {
   const clean = String(url || "").toLowerCase();
   if (clean.includes("uqload")) return `سيرفر ${index + 1} (Uqload)`;
+  if (clean.includes("mixdrop") || clean.includes("mixdroop") || clean.includes("m1xdrop") || clean.includes("mdfx9dc8n") || clean.includes("mxcontent")) return `سيرفر ${index + 1} (Mixdrop)`;
+  if (clean.includes("savefiles")) return `سيرفر ${index + 1} (SaveFiles)`;
   if (clean.includes("dood") || clean.includes("ds2play") || clean.includes("myvidplay") || clean.includes("d0o0d") || clean.includes("dsvplay")) {
     return `سيرفر ${index + 1} (DoodStream)`;
   }
@@ -363,12 +349,29 @@ let activeFileName     = has(rawFileName, "FILE_NAME") ? rawFileName.trim() : (q
 let activeDownloadLink = has(rawDownloadLink, "DOWNLOAD_LINK") ? rawDownloadLink.trim() : (qs.get("download") || "").trim();
 let activeWatchLink    = has(rawWatchLink, "WATCH_LINK") ? rawWatchLink.trim() : (qs.get("stream") || qs.get("watch") || "").trim();
 
+// كل السيرفرات الأربعة المحفوظة في Firebase (doodstream / uqload / mixdrop / savefiles)
+const HOST_ORDER = ["doodstream", "uqload", "mixdrop", "savefiles"];
+let extraLinks = [];
+
+function collectHostLinks(item) {
+  const out = [];
+  const srv = item && item.servers;
+  if (srv && typeof srv === "object") {
+    HOST_ORDER.forEach(k => { if (srv[k]) out.push(String(srv[k]).trim()); });
+    Object.keys(srv).forEach(k => { if (!HOST_ORDER.includes(k) && srv[k]) out.push(String(srv[k]).trim()); });
+  }
+  const arr = item && item.links;
+  if (Array.isArray(arr)) arr.forEach(l => { if (l) out.push(String(l).trim()); });
+  else if (arr && typeof arr === "object") Object.values(arr).forEach(l => { if (l) out.push(String(l).trim()); });
+  return out;
+}
+
 let serverList = [];
 let activeServerIndex = 0;
 let downloadServers = [];
 
 function rebuildServerList() {
-  const candidates = [activeWatchLink, activeDownloadLink]
+  const candidates = [...extraLinks, activeWatchLink, activeDownloadLink]
     .map(u => normalizeHostEmbed(u))
     .filter(Boolean);
 
@@ -386,7 +389,7 @@ function rebuildServerList() {
     activeServerIndex = 0;
   }
 
-  const dlCandidates = [activeDownloadLink, activeWatchLink]
+  const dlCandidates = [...extraLinks, activeDownloadLink, activeWatchLink]
     .map(u => normalizeDirectDownloadUrl(u))
     .filter(Boolean);
 
@@ -401,7 +404,6 @@ function rebuildServerList() {
   }));
 
   renderServerSwitcher();
-  renderServerDialogList();
   renderDownloadServers();
 }
 
@@ -414,6 +416,13 @@ function getCurrentServerUrl() {
 
 function renderServerSwitcher() {
   const tabsEl = $("serverTabs");
+  const extBtn = $("externalOpenBtn");
+  const currentUrl = getCurrentServerUrl();
+
+  if (extBtn) {
+    extBtn.href = currentUrl || "#";
+  }
+
   if (!tabsEl) return;
   tabsEl.innerHTML = "";
 
@@ -435,61 +444,6 @@ function renderServerSwitcher() {
     tabsEl.appendChild(btn);
   });
 }
-
-function renderServerDialogList() {
-  const listEl = $("serverDialogList");
-  if (!listEl) return;
-  listEl.innerHTML = "";
-
-  if (!serverList.length) {
-    const empty = document.createElement("div");
-    empty.style.color = "#888";
-    empty.style.fontSize = ".86rem";
-    empty.textContent = "لا توجد سيرفرات مشاهدة متاحة حالياً.";
-    listEl.appendChild(empty);
-    return;
-  }
-
-  serverList.forEach((srv, idx) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "srv-choice" + (idx === activeServerIndex ? " active" : "");
-
-    const nameSpan = document.createElement("span");
-    nameSpan.textContent = srv.label;
-
-    const statusSpan = document.createElement("span");
-    statusSpan.className = "srv-tag";
-    statusSpan.textContent = idx === activeServerIndex ? "قيد التشغيل" : "تشغيل هنا";
-
-    btn.appendChild(nameSpan);
-    btn.appendChild(statusSpan);
-    btn.addEventListener("click", () => {
-      selectServer(idx);
-      closeServerDialog();
-    });
-    listEl.appendChild(btn);
-  });
-}
-
-function openServerDialog() {
-  renderServerDialogList();
-  const dlg = $("serverDialog");
-  if (dlg) dlg.classList.add("open");
-}
-
-function closeServerDialog() {
-  const dlg = $("serverDialog");
-  if (dlg) dlg.classList.remove("open");
-}
-
-$("serverDialog").addEventListener("click", (e) => {
-  if (e.target === $("serverDialog")) closeServerDialog();
-});
-
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") closeServerDialog();
-});
 
 function renderDownloadServers() {
   const grids = [$("dlServersHome"), $("dlServersWatch")];
@@ -585,7 +539,6 @@ function selectServer(index) {
   if (!serverList[index]) return;
   activeServerIndex = index;
   renderServerSwitcher();
-  renderServerDialogList();
   if (location.hash === "#watch") {
     buildPlayer();
   }
@@ -603,13 +556,14 @@ function syncEpisodeUI() {
 }
 
 async function resolveEpisodeFromFirebase() {
-  if (!episodeId || (activeWatchLink && activeDownloadLink && activeFileName)) return;
+  if (!episodeId) return;
   try {
     const res = await fetch(`${FIREBASE_DB_URL}/uploads/${encodeURIComponent(episodeId)}.json`);
     if (!res.ok) return;
     const item = await res.json();
     if (!item || typeof item !== "object") return;
 
+    extraLinks = collectHostLinks(item);
     if (!activeFileName) activeFileName = item.file_name || item.episode_name || "";
     if (!activeWatchLink) activeWatchLink = item.stream_link || "";
     if (!activeDownloadLink) activeDownloadLink = item.download_link || item.stream_link || "";
@@ -642,11 +596,9 @@ function render() {
   window.scrollTo({ top: 0, behavior: "smooth" });
   if (watching) {
     renderServerSwitcher();
-    renderServerDialogList();
     renderDownloadServers();
     buildPlayer();
   } else {
-    closeServerDialog();
     stopPlayer();
   }
 }
@@ -693,7 +645,7 @@ function buildPlayer() {
     el.setAttribute("controlsList", "nodownload");
     el.src = src;
     el.addEventListener("loadeddata", () => p.classList.add("ready"));
-    el.addEventListener("error", () => showError("تعذر تشغيل الفيديو مباشرة. جرّب سيرفر آخر من قائمة التنقل."));
+    el.addEventListener("error", () => showError("تعذر تشغيل الفيديو مباشرة. جرّب سيرفر آخر أو افتح الرابط خارجياً."));
   } else {
     el = document.createElement("iframe");
     el.src = src;
@@ -710,7 +662,10 @@ function buildPlayer() {
       }, 300);
     });
     el.addEventListener("error", () => {
-      showError("تعذر عرض السيرفر داخل الإطار المدمج. جرّب التبديل إلى سيرفر آخر من قائمة التنقل.");
+      const safeHref = src.replace(/"/g, "&quot;");
+      showError(
+        `تعذر عرض السيرفر داخل الإطار المدمج.<br><a href="${safeHref}" target="_blank" rel="noopener noreferrer" style="color:#fff;text-decoration:underline;font-weight:700;">اضغط هنا لفتح الفيديو مباشرة</a>`
+      );
     });
     if (isDood) {
       setTimeout(() => {
