@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>SIGMA TV | لوحة الأدمن</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --red:#E50914; --red-deep:#b20710; --glow:rgba(229,9,20,.35);
+  --bg:#08090c; --card:rgba(16,18,25,.92); --line:rgba(255,255,255,.09);
+  --text:#fff; --muted:#9a9ca6; --tg:#229ED9; --ok:#4caf50; --warn:#ffb020;
+  --ease:cubic-bezier(.22,.8,.3,1);
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Cairo',sans-serif}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  background-image:radial-gradient(ellipse at 50% -10%,rgba(229,9,20,.22),transparent 55%),
+    linear-gradient(rgba(255,255,255,.014) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.014) 1px,transparent 1px);
+  background-size:100% 100%,32px 32px,32px 32px;
+  color:var(--text);min-height:100vh;padding:18px 14px calc(28px + env(safe-area-inset-bottom,0px));
+  overflow-x:hidden;-webkit-tap-highlight-color:transparent;
+}
+.wrap{width:100%;max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.impact{font-family:'Impact','Cairo',sans-serif!important;letter-spacing:.5px}
+[hidden]{display:none!important}
+
+/* header */
+.header{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 2px}
+.logo{display:flex;align-items:center;gap:8px}
+.logo-text{font-size:2rem;font-weight:900;color:var(--red);text-shadow:0 0 22px var(--glow)}
+.logo-ico{font-size:1.6rem}
+.sub{color:var(--muted);font-size:.8rem;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:6px}
+.chip{padding:4px 13px;border-radius:999px;font-size:.74rem;font-weight:700;background:rgba(255,255,255,.07);border:1px solid var(--line);color:#ddd;white-space:nowrap}
+.chip.hot{background:rgba(229,9,20,.15);border-color:rgba(229,9,20,.4);color:#ff4b55}
+.chip.ok{background:rgba(76,175,80,.12);border-color:rgba(76,175,80,.35);color:var(--ok)}
+.chip.bad{background:rgba(229,9,20,.12);border-color:rgba(229,9,20,.4);color:#ff6b73}
+.chip.warn{background:rgba(255,176,32,.12);border-color:rgba(255,176,32,.4);color:var(--warn)}
+.chip.run{background:rgba(34,158,217,.14);border-color:rgba(34,158,217,.45);color:#5cc3f0}
+button.chip{cursor:pointer;font-family:inherit}
+button.chip:hover{background:rgba(255,255,255,.14)}
+
+/* nav */
+.nav{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 6px;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.tab{flex:none;display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#ddd;font-size:.9rem;font-weight:800;cursor:pointer;transition:all .22s var(--ease);position:relative}
+.tab:hover{background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.28)}
+.tab.active{background:linear-gradient(135deg,#f40612,var(--red-deep));border-color:rgba(255,255,255,.2);color:#fff;box-shadow:0 6px 20px rgba(229,9,20,.38)}
+.tab .cnt{background:#fff;color:var(--red-deep);border-radius:999px;font-size:.7rem;padding:0 7px;font-weight:900;min-width:20px;text-align:center}
+
+/* views */
+.view{display:none;flex-direction:column;gap:16px}
+.view.active{display:flex;animation:enter .45s var(--ease) both}
+@keyframes enter{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:none}}
+
+/* card */
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px 20px;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(229,9,20,.08);backdrop-filter:blur(10px)}
+.card h2{font-size:1.25rem;font-weight:900;margin-bottom:4px}
+.card .desc{color:var(--muted);font-size:.86rem;margin-bottom:18px;line-height:1.7}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+
+/* forms */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;min-width:0}
+.field label,.lbl{font-size:.78rem;color:#aaa;font-weight:700}
+input[type=text],input[type=password],input[type=url],input[type=number],select,textarea{
+  width:100%;background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:12px;color:#fff;padding:12px 14px;font-size:.95rem;font-weight:600;outline:none;transition:border-color .2s,box-shadow .2s}
+textarea{min-height:130px;resize:vertical;line-height:1.7}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#aaa 50%),linear-gradient(135deg,#aaa 50%,transparent 50%);background-position:18px 52%,13px 52%;background-size:5px 5px;background-repeat:no-repeat;padding-left:34px}
+select option{background:#14161d}
+input:focus,select:focus,textarea:focus{border-color:rgba(229,9,20,.7);box-shadow:0 0 0 3px rgba(229,9,20,.18)}
+.ltr{direction:ltr;text-align:left}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.seg button{flex:1;min-width:130px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#ddd;font-weight:800;font-size:.88rem;cursor:pointer;transition:all .22s var(--ease)}
+.seg button:hover:not(:disabled){background:rgba(255,255,255,.11)}
+.seg button.on{background:rgba(229,9,20,.2);border-color:rgba(229,9,20,.7);color:#fff}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.hosts{display:flex;flex-wrap:wrap;gap:8px}
+.host{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#bbb;font-size:.85rem;font-weight:800;cursor:pointer;user-select:none;transition:all .2s}
+.host.on{background:rgba(76,175,80,.14);border-color:rgba(76,175,80,.5);color:#fff}
+.host::before{content:"○";font-size:.8rem}
+.host.on::before{content:"✔";color:var(--ok)}
+.preview{display:flex;justify-content:space-between;align-items:center;gap:12px;background:rgba(0,0,0,.45);border:1px solid var(--line);border-right:4px solid var(--red);border-radius:12px;padding:12px 16px;margin:6px 0 16px}
+.preview .k{font-size:.72rem;color:#888}
+.preview .v{font-size:.95rem;font-weight:800;direction:ltr;text-align:right;word-break:break-all}
+
+.drop{border:2px dashed rgba(255,255,255,.2);border-radius:16px;padding:26px 14px;text-align:center;color:var(--muted);cursor:pointer;transition:all .22s var(--ease);margin-bottom:12px;background:rgba(255,255,255,.015)}
+.drop:hover,.drop.over{border-color:var(--red);background:rgba(229,9,20,.07);color:#fff}
+.drop .big{font-size:1.9rem;display:block;margin-bottom:6px}
+.drop b{color:#fff;direction:ltr;unicode-bidi:embed;word-break:break-all}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:14px;padding:14px 18px;font-size:1.05rem;font-weight:900;color:#fff;cursor:pointer;text-decoration:none;transition:transform .25s var(--ease),box-shadow .25s,background .25s,border-color .25s;position:relative;overflow:hidden;font-family:inherit}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important}
+.btn svg{width:20px;height:20px;flex:none}
+.btn-watch{background:linear-gradient(135deg,#f40612,var(--red-deep));box-shadow:0 8px 28px rgba(229,9,20,.5);width:100%}
+.btn-watch:hover:not(:disabled){transform:translateY(-3px);box-shadow:0 14px 38px rgba(229,9,20,.75)}
+.btn-watch::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%);transform:translateX(120%);transition:transform .7s var(--ease)}
+.btn-watch:hover::after{transform:translateX(-120%)}
+.btn-dl{background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.22)}
+.btn-dl:hover:not(:disabled){background:rgba(255,255,255,.1);border-color:#fff;transform:translateY(-2px)}
+.btn-tg{background:linear-gradient(135deg,#0088cc,var(--tg));box-shadow:0 6px 22px rgba(34,158,217,.35)}
+.btn-danger{background:rgba(229,9,20,.12);border:1.5px solid rgba(229,9,20,.55);color:#ff6b73}
+.btn-danger:hover:not(:disabled){background:rgba(229,9,20,.28);color:#fff}
+.btn-sm{padding:8px 14px;font-size:.84rem;border-radius:11px}
+.btn:focus-visible,.tab:focus-visible,.host:focus-visible,.seg button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+
+/* progress */
+.bar{height:9px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--red-deep),#ff3b46);border-radius:999px;transition:width .5s var(--ease);box-shadow:0 0 14px var(--glow)}
+.bar.done>i{background:linear-gradient(90deg,#2e7d32,var(--ok));box-shadow:none}
+.bar.fail>i{background:#666;box-shadow:none}
+
+/* jobs */
+.job{background:rgba(0,0,0,.4);border:1px solid var(--line);border-right:4px solid var(--red);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.job.done{border-right-color:var(--ok)}
+.job.error,.job.cancelled{border-right-color:#777}
+.job-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.job-title{font-weight:800;font-size:.98rem;word-break:break-word;min-width:0}
+.job-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.job-stage{font-size:.82rem;color:#c8c8d0;min-height:1.3em}
+.hosts-row{display:flex;flex-wrap:wrap;gap:6px}
+.logbox{background:#05060a;border:1px solid var(--line);border-radius:12px;padding:10px 12px;max-height:260px;overflow:auto;direction:ltr;text-align:left;font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#b7bcc9;white-space:pre-wrap;word-break:break-all}
+.result{display:flex;flex-direction:column;gap:8px;background:rgba(76,175,80,.06);border:1px solid rgba(76,175,80,.25);border-radius:12px;padding:10px 12px}
+.row-actions{display:flex;flex-wrap:wrap;gap:8px}
+.empty{color:#777;text-align:center;padding:26px 10px;font-size:.9rem}
+
+/* library */
+details.series{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+details.series>summary{cursor:pointer;list-style:none;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:900}
+details.series>summary::-webkit-details-marker{display:none}
+details.series>summary::after{content:"▾";color:var(--muted);transition:transform .2s}
+details.series[open]>summary::after{transform:rotate(180deg)}
+.season-h{padding:8px 16px;font-size:.78rem;color:var(--red);font-weight:900;background:rgba(229,9,20,.07);border-top:1px solid var(--line)}
+.ep{display:flex;flex-direction:column;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.ep-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.ep-name{font-weight:800;font-size:.9rem;direction:ltr;text-align:left;word-break:break-all}
+.ep-date{font-size:.72rem;color:#777}
+.linkchips{display:flex;flex-wrap:wrap;gap:6px}
+
+/* table */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:.85rem;min-width:520px}
+th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:#999;font-size:.74rem;font-weight:800;background:rgba(255,255,255,.03)}
+tr:last-child td{border-bottom:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.stat b{display:block;font-size:1.5rem;font-weight:900;color:var(--red)}
+.stat span{font-size:.74rem;color:var(--muted)}
+.pub{display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+
+/* modal + toast */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:18px;z-index:50}
+.modal{background:#101219;border:1px solid var(--line);border-radius:20px;padding:24px 20px;width:100%;max-width:420px;box-shadow:0 30px 80px rgba(0,0,0,.8);animation:enter .3s var(--ease) both}
+.modal h3{font-size:1.15rem;margin-bottom:8px}
+.modal p{color:#bbb;font-size:.9rem;line-height:1.7;margin-bottom:14px}
+.modal .btns{display:flex;gap:10px;margin-top:6px}
+.modal .btns .btn{flex:1}
+.toasts{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:60;width:calc(100% - 28px);max-width:420px;pointer-events:none}
+.toast{background:#14171f;border:1px solid var(--line);border-right:4px solid var(--red);border-radius:12px;padding:11px 16px;font-size:.88rem;font-weight:700;box-shadow:0 14px 40px rgba(0,0,0,.7);animation:enter .3s var(--ease) both}
+.toast.ok{border-right-color:var(--ok)}
+
+.footer{text-align:center;color:#555;font-size:.75rem;padding:6px 0}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:var(--red);animation:spin .9s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media(max-width:560px){
+  .grid2,.grid3{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr 1fr 1fr}
+  .card{padding:20px 14px}
+  .preview{flex-direction:column;align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="header">
+    <div class="logo"><span class="logo-text impact">SIGMA TV</span><span class="logo-ico">🎬</span></div>
+    <div class="sub">لوحة الأدمن — رفع وإدارة بدون تليجرام</div>
+    <div class="chips" id="topChips" hidden></div>
+  </header>
+
+  <!-- LOGIN -->
+  <section class="card" id="loginCard" hidden style="max-width:420px;margin:0 auto;width:100%">
+    <h2 class="impact">تسجيل الدخول 🔐</h2>
+    <p class="desc">أدخل باسورد الأدمن للمتابعة.</p>
+    <div class="field">
+      <label for="apiUrl">عنوان السيرفر (API)</label>
+      <input type="text" id="apiUrl" class="ltr" placeholder="https://api.yourdomain.com" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field">
+      <label for="pw">الباسورد</label>
+      <input type="password" id="pw" class="ltr" autocomplete="current-password" placeholder="••••••••">
+    </div>
+    <button class="btn btn-watch impact" id="loginBtn">دخول</button>
+    <div id="loginErr" style="color:#ff6b73;font-size:.85rem;margin-top:10px;text-align:center"></div>
+  </section>
+
+  <!-- APP -->
+  <div id="app" style="display:none;flex-direction:column;gap:16px">
+    <nav class="nav" id="nav">
+      <button class="tab active" data-view="upload">⬆️ رفع</button>
+      <button class="tab" data-view="jobs">📋 المهام <span class="cnt" id="jobsCnt" hidden>0</span></button>
+      <button class="tab" data-view="library">🗄️ المكتبة</button>
+      <button class="tab" data-view="publishers">🤖 بوتات النشر</button>
+      <button class="tab" data-view="channel">📢 القناة</button>
+    </nav>
+
+    <!-- UPLOAD -->
+    <main class="view active" id="view-upload">
+      <section class="card">
+        <h2 class="impact">رفع جديد</h2>
+        <p class="desc">الحلقة بتترفع على السيرفرات الأربعة وبتتسجّل في Firebase تلقائياً، نفس شغل البوت.</p>
+
+        <div class="lbl" style="margin-bottom:6px">مصدر الملف</div>
+        <div class="seg" id="segSource">
+          <button data-v="url" class="on">🔗 من رابط</button>
+          <button data-v="file">💻 من جهازي</button>
+        </div>
+
+        <div class="lbl" style="margin-bottom:6px">النوع</div>
+        <div class="seg" id="segKind">
+          <button data-v="single" class="on">🎞️ حلقة منفردة</button>
+          <button data-v="season">📦 موسم كامل (ZIP/RAR)</button>
+        </div>
+
+        <div id="urlBox" class="field">
+          <label for="url">الرابط (مباشر، أو صفحة updown / 1cloudfile / MediaFire / SaveFiles)</label>
+          <input type="text" id="url" class="ltr" placeholder="https://..." autocomplete="off" spellcheck="false">
+        </div>
+
+        <div id="fileBox" hidden>
+          <div class="drop" id="drop">
+            <span class="big">📁</span>
+            <span id="dropText">اسحب الملف هنا أو اضغط للاختيار<br><small>mp4 · mkv · avi · mov · zip · rar</small></span>
+          </div>
+          <input type="file" id="fileInput" hidden accept=".mp4,.mkv,.avi,.mov,.zip,.rar,video/*">
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label for="series">اسم المسلسل</label>
+            <input type="text" id="series" list="seriesList" placeholder="From" autocomplete="off">
+            <datalist id="seriesList"></datalist>
+          </div>
+          <div class="field">
+            <label for="season">الموسم</label>
+            <input type="text" id="season" placeholder="Season 4" autocomplete="off">
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="field" id="episodeField">
+            <label for="episode">الحلقة</label>
+            <input type="text" id="episode" placeholder="Episode 10" autocomplete="off">
+          </div>
+          <div class="field" id="startField" hidden>
+            <label for="startEp">رقم أول حلقة في الأرشيف</label>
+            <input type="number" id="startEp" min="1" value="1" class="ltr">
+          </div>
+          <div class="field">
+            <label for="quality">الجودة (للاسم فقط)</label>
+            <select id="quality"><option>480p</option><option selected>720p</option><option>1080p</option></select>
+          </div>
+        </div>
+
+        <div class="preview">
+          <div><div class="k" id="pvKey">اسم الملف النهائي</div><div class="v" id="pvName">—</div></div>
+        </div>
+
+        <div class="field">
+          <label>السيرفرات</label>
+          <div class="hosts" id="hostsPick"></div>
+        </div>
+
+        <div id="upProg" hidden style="margin-bottom:14px">
+          <div style="display:flex;justify-content:space-between;font-size:.8rem;color:#bbb;margin-bottom:6px">
+            <span id="upProgTxt">جاري رفع الملف للسيرفر...</span><span id="upProgPct">0%</span>
+          </div>
+          <div class="bar"><i id="upProgBar"></i></div>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-watch impact" id="submitBtn" style="flex:1;min-width:200px">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            ابدأ الرفع
+          </button>
+          <button class="btn btn-danger" id="abortUpBtn" hidden>إلغاء رفع الملف</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- JOBS -->
+    <main class="view" id="view-jobs">
+      <section class="card">
+        <div class="sec-head">
+          <h2 class="impact">المهام</h2>
+          <button class="btn btn-dl btn-sm" id="clearFinishedBtn">🧹 مسح المنتهية</button>
+        </div>
+        <div id="jobsList" style="display:flex;flex-direction:column;gap:12px"></div>
+      </section>
+    </main>
+
+    <!-- LIBRARY -->
+    <main class="view" id="view-library">
+      <section class="card">
+        <div class="sec-head">
+          <h2 class="impact">المكتبة (Firebase)</h2>
+          <div class="row-actions">
+            <button class="btn btn-dl btn-sm" id="libRefresh">🔄 تحديث</button>
+            <button class="btn btn-danger btn-sm" id="libClear">🗑️ تفريغ الكل</button>
+          </div>
+        </div>
+        <div class="field"><input type="text" id="libSearch" placeholder="🔍 ابحث باسم المسلسل أو الحلقة..."></div>
+        <div id="libInfo" class="sub" style="margin-bottom:10px"></div>
+        <div id="libList" style="display:flex;flex-direction:column;gap:12px"></div>
+      </section>
+    </main>
+
+    <!-- PUBLISHERS -->
+    <main class="view" id="view-publishers">
+      <section class="card">
+        <h2 class="impact">إضافة بوت نشر</h2>
+        <p class="desc">التوكن بيتحفظ في Firebase وبيتربط بالمسلسل.</p>
+        <div class="grid2">
+          <div class="field"><label for="pubToken">توكن البوت</label><input type="text" id="pubToken" class="ltr" placeholder="123456:ABC..." autocomplete="off" spellcheck="false"></div>
+          <div class="field"><label for="pubSeries">اسم المسلسل</label><input type="text" id="pubSeries" list="seriesList" autocomplete="off"></div>
+        </div>
+        <button class="btn btn-dl" id="pubAdd">➕ إضافة</button>
+      </section>
+
+      <section class="card">
+        <div class="sec-head"><h2 class="impact">بوتات النشر</h2><button class="btn btn-dl btn-sm" id="pubRefresh">🔄 تحديث</button></div>
+        <div id="pubList" style="display:flex;flex-direction:column;gap:10px"></div>
+      </section>
+
+      <section class="card">
+        <div class="sec-head"><h2 class="impact">📊 الإحصائيات</h2><a class="btn btn-dl btn-sm" id="dashLink" target="_blank" rel="noopener" hidden>📈 صفحة الرسوم</a></div>
+        <div id="statsBox"></div>
+      </section>
+    </main>
+
+    <!-- CHANNEL -->
+    <main class="view" id="view-channel">
+      <section class="card">
+        <h2 class="impact">📢 إرسال للقناة</h2>
+        <p class="desc">بيتنشر باسم البوت في <b id="chName" class="ltr" style="direction:ltr;unicode-bidi:embed">القناة</b>: نص، أو صورة مع كابشن.</p>
+        <div class="field"><label for="chText">النص / الكابشن</label><textarea id="chText"></textarea></div>
+        <div class="field">
+          <label>صورة (اختياري)</label>
+          <input type="file" id="chPhoto" accept="image/*" style="color:#bbb;font-size:.85rem">
+        </div>
+        <button class="btn btn-tg impact" id="chSend" style="width:100%">نشر في القناة ✈️</button>
+      </section>
+    </main>
+
+    <div style="text-align:center">
+      <button class="btn btn-dl btn-sm" id="logoutBtn">تسجيل الخروج</button>
+    </div>
+  </div>
+
+  <div class="footer">&copy; 2026 SIGMA TV — Admin</div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+"use strict";
+/* ⚙️ عنوان سيرفر الـ API (اللي عليه web_admin.py). اتركه فاضي لو الصفحة بتتخدم من نفس السيرفر.
+   مثال: const DEFAULT_API = "https://api.yourdomain.com";  (لازم https لأن الموقع https) */
+const DEFAULT_API = "";
+const $ = id => document.getElementById(id);
+const HOSTS = [["doodstream","DoodStream"],["uqload","Uqload"],["mixdrop","Mixdrop"],["savefiles","SaveFiles"]];
+const HOST_LABEL = Object.fromEntries(HOSTS);
+const CHUNK = 16 * 1024 * 1024;
+const ST = {queued:"في الانتظار", running:"شغّالة", done:"تمت ✅", error:"فشلت", cancelled:"ملغاة"};
+const ST_CLS = {queued:"warn", running:"run", done:"ok", error:"bad", cancelled:""};
+
+const normApi = v => {
+  v = String(v || "").trim().replace(/\/+$/, "");
+  if (v && !/^https?:\/\//i.test(v)) v = (/^(localhost|127\.0\.0\.1)/i.test(v) ? "http://" : "https://") + v;
+  return v;
+};
+let apiBase = normApi(localStorage.getItem("sigma_api") || DEFAULT_API);
+let token = localStorage.getItem("sigma_admin_token") || "";
+let state = {source:"url", kind:"single", hosts:new Set(HOSTS.map(h=>h[0])), file:null, uploading:false, abort:null, site:""};
+let jobsData = [];
+const openLogs = new Set();
+let pollTimer = null, loaded = {library:false, publishers:false};
+
+/* ---------- helpers ---------- */
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(msg, ok=false){
+  const t = document.createElement("div");
+  t.className = "toast" + (ok ? " ok" : "");
+  t.textContent = msg;
+  $("toasts").appendChild(t);
+  setTimeout(() => t.remove(), 3800);
+}
+async function copyText(text){
+  try { await navigator.clipboard.writeText(text); }
+  catch (_) {
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (__) {}
+    ta.remove();
+  }
+  toast("تم النسخ ✅", true);
+}
+function confirmBox({title, msg, okText="تأكيد", danger=false, typeWord=""}){
+  return new Promise(resolve => {
+    const bg = document.createElement("div");
+    bg.className = "modal-bg";
+    bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true">
+      <h3></h3><p></p>
+      ${typeWord ? `<div class="field"><input type="text" class="ltr" id="cbType" placeholder="${esc(typeWord)}" autocomplete="off"></div>` : ""}
+      <div class="btns"><button class="btn btn-dl" data-a="no">إلغاء</button><button class="btn ${danger?"btn-danger":"btn-watch"}" data-a="ok"></button></div></div>`;
+    bg.querySelector("h3").textContent = title;
+    bg.querySelector("p").textContent = msg;
+    const okBtn = bg.querySelector('[data-a="ok"]');
+    okBtn.textContent = okText;
+    if (typeWord) { okBtn.disabled = true; bg.querySelector("#cbType").addEventListener("input", e => okBtn.disabled = e.target.value.trim() !== typeWord); }
+    const close = v => { bg.remove(); resolve(v); };
+    bg.addEventListener("click", e => { if (e.target === bg) close(false); });
+    bg.querySelector('[data-a="no"]').onclick = () => close(false);
+    okBtn.onclick = () => close(true);
+    document.body.appendChild(bg);
+    (bg.querySelector("#cbType") || okBtn).focus();
+  });
+}
+async function api(path, {method="GET", json, form, raw} = {}){
+  const headers = {"X-Admin-Token": token};
+  let body;
+  if (json !== undefined) { headers["Content-Type"] = "application/json"; body = JSON.stringify(json); }
+  else if (form) body = form;
+  else if (raw) body = raw;
+  let res;
+  try { res = await fetch(apiBase + path, {method, headers, body}); }
+  catch (e) { throw new Error("تعذر الاتصال بالسيرفر — اتأكد من العنوان وإن HTTPS شغال وإن ALLOWED_ORIGINS فيه عنوان الموقع."); }
+  if (res.status === 401 && path !== "/api/login") { showLogin(); throw new Error("انتهت الجلسة"); }
+  let data = {};
+  try { data = await res.json(); } catch (_) {}
+  if (!res.ok) { const err = new Error(data.error || ("خطأ " + res.status)); err.data = data; err.status = res.status; throw err; }
+  return data;
+}
+function fmtBytes(n){ if (n >= 1073741824) return (n/1073741824).toFixed(2)+" GB"; if (n >= 1048576) return (n/1048576).toFixed(1)+" MB"; return Math.round(n/1024)+" KB"; }
+function ago(ts){
+  if (!ts) return "";
+  const s = Math.max(0, Math.round(Date.now()/1000 - ts));
+  if (s < 60) return "من لحظات";
+  if (s < 3600) return "من " + Math.round(s/60) + " د";
+  if (s < 86400) return "من " + Math.round(s/3600) + " س";
+  return "من " + Math.round(s/86400) + " يوم";
+}
+function dur(a, b){ if (!a) return ""; const s = Math.round((b || Date.now()/1000) - a); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); }
+
+/* ---------- auth ---------- */
+function showLogin(){
+  token = ""; localStorage.removeItem("sigma_admin_token");
+  clearInterval(pollTimer);
+  $("app").style.display = "none"; $("topChips").hidden = true;
+  $("loginCard").hidden = false; $("apiUrl").value = apiBase; $("pw").value = "";
+  (apiBase ? $("pw") : $("apiUrl")).focus();
+}
+async function doLogin(){
+  const btn = $("loginBtn"); btn.disabled = true; $("loginErr").textContent = "";
+  try {
+    const typed = normApi($("apiUrl").value);
+    if (location.protocol === "https:" && /^http:\/\//i.test(typed) && !/^http:\/\/(localhost|127\.0\.0\.1)/i.test(typed))
+      throw new Error("الموقع على HTTPS فلازم عنوان السيرفر يبدأ بـ https:// (المتصفح بيمنع http).");
+    apiBase = typed;
+    const d = await api("/api/login", {method:"POST", json:{password:$("pw").value}});
+    token = d.token; localStorage.setItem("sigma_admin_token", token); localStorage.setItem("sigma_api", apiBase);
+    await enterApp();
+  } catch (e) { $("loginErr").textContent = e.message; }
+  btn.disabled = false;
+}
+$("loginBtn").onclick = doLogin;
+$("pw").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+$("logoutBtn").onclick = async () => { try { await api("/api/logout", {method:"POST"}); } catch (_) {} showLogin(); };
+
+async function enterApp(){
+  $("loginCard").hidden = true;
+  $("app").style.display = "flex";
+  await refreshStatus();
+  if (!token) return;
+  loadSeriesList();
+  await pollJobs();
+  schedulePoll();
+}
+
+/* ---------- status chips ---------- */
+async function refreshStatus(){
+  try {
+    const s = await api("/api/status");
+    state.site = s.site;
+    $("chName").textContent = s.channel;
+    const chips = $("topChips");
+    chips.hidden = false;
+    chips.innerHTML =
+      `<span class="chip ${s.disk_free_gb < 3 ? "bad" : "ok"}">💾 فاضي ${esc(s.disk_free_gb)} GB</span>` +
+      `<span class="chip ${s.aria2c ? "ok" : "bad"}">${s.aria2c ? "aria2c ✔" : "aria2c ✖ مش متسطّب"}</span>` +
+      `<span class="chip hot">${esc(s.channel)}</span>`;
+  } catch (_) {}
+}
+
+/* ---------- nav ---------- */
+function switchView(v){
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.view === v));
+  document.querySelectorAll(".view").forEach(el => el.classList.toggle("active", el.id === "view-" + v));
+  window.scrollTo({top:0, behavior:"smooth"});
+  if (v === "jobs") pollJobs();
+  if (v === "library" && !loaded.library) loadLibrary();
+  if (v === "publishers" && !loaded.publishers) { loadPublishers(); loadStats(); }
+  schedulePoll();
+}
+$("nav").addEventListener("click", e => { const t = e.target.closest(".tab"); if (t) switchView(t.dataset.view); });
+const currentView = () => (document.querySelector(".tab.active") || {}).dataset?.view;
+
+/* ---------- upload form ---------- */
+function fmtName(series, season, ep, q){
+  const s = (series || "Series").replace(/\s+/g, " ").trim().replace(/\//g, "-");
+  const sn = (season || "").match(/(\d+)/), en = (ep || "").match(/(\d+)/);
+  let base;
+  if (sn && en) base = `${s}-S${parseInt(sn[1],10)}-E${parseInt(en[1],10)}-${q}`;
+  else base = `${s}-${((ep || "Episode").replace(/\s+/g,"-").replace(/\//g,"-")).replace(/^-+|-+$/g,"")}-${q}`;
+  return base + ".mp4";
+}
+function updatePreview(){
+  const q = $("quality").value, series = $("series").value || "General Series", season = $("season").value || "Season 1";
+  if (state.kind === "season") {
+    const st = Math.max(1, parseInt($("startEp").value || "1", 10));
+    $("pvKey").textContent = "أسماء الحلقات (بالترتيب الطبيعي للملفات)";
+    $("pvName").textContent = fmtName(series, season, "Episode " + st, q) + "  …";
+  } else {
+    $("pvKey").textContent = "اسم الملف النهائي";
+    $("pvName").textContent = fmtName(series, season, $("episode").value || "Episode 1", q);
+  }
+}
+function applyMode(){
+  const file = state.source === "file";
+  $("urlBox").hidden = file; $("fileBox").hidden = !file;
+  document.querySelectorAll("#segSource button").forEach(b => b.classList.toggle("on", b.dataset.v === state.source));
+  document.querySelectorAll("#segKind button").forEach(b => { b.classList.toggle("on", b.dataset.v === state.kind); b.disabled = file; });
+  $("episodeField").hidden = state.kind === "season";
+  $("startField").hidden = state.kind !== "season";
+  updatePreview();
+}
+$("segSource").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { state.source = b.dataset.v; applyMode(); } });
+$("segKind").addEventListener("click", e => { const b = e.target.closest("button"); if (b && !b.disabled) { state.kind = b.dataset.v; applyMode(); } });
+["series","season","episode","startEp","quality"].forEach(id => $(id).addEventListener("input", updatePreview));
+
+function renderHostsPick(){
+  $("hostsPick").innerHTML = HOSTS.map(([k, l]) =>
+    `<button type="button" class="host ${state.hosts.has(k) ? "on" : ""}" data-k="${k}">${esc(l)}</button>`).join("");
+}
+$("hostsPick").addEventListener("click", e => {
+  const b = e.target.closest(".host"); if (!b) return;
+  const k = b.dataset.k;
+  if (state.hosts.has(k)) { if (state.hosts.size === 1) return toast("لازم سيرفر واحد على الأقل"); state.hosts.delete(k); } else state.hosts.add(k);
+  renderHostsPick();
+});
+
+/* file picking */
+const drop = $("drop");
+drop.onclick = () => $("fileInput").click();
+drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); if (e.dataTransfer.files[0]) pickFile(e.dataTransfer.files[0]); });
+$("fileInput").addEventListener("change", e => { if (e.target.files[0]) pickFile(e.target.files[0]); });
+function pickFile(f){
+  const n = f.name.toLowerCase();
+  if (!/\.(mp4|mkv|avi|mov|zip|rar)$/.test(n)) return toast("الصيغة غير مدعومة");
+  state.file = f;
+  state.kind = /\.(zip|rar)$/.test(n) ? "season" : "single";
+  $("dropText").innerHTML = `<b>${esc(f.name)}</b><br><small>${fmtBytes(f.size)} — ${state.kind === "season" ? "موسم مضغوط" : "حلقة فيديو"}</small>`;
+  applyMode();
+}
+
+/* chunked upload */
+function sendChunk(uid, offset, blob, onProg){
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", `${apiBase}/api/upload/chunk/${uid}?offset=${offset}`);
+    x.setRequestHeader("X-Admin-Token", token);
+    x.upload.onprogress = e => { if (e.lengthComputable) onProg(e.loaded); };
+    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (_) {} resolve({status:x.status, json:j}); };
+    x.onerror = () => reject(new Error("network"));
+    x.onabort = () => reject(new Error("aborted"));
+    x.ontimeout = () => reject(new Error("timeout"));
+    x.timeout = 10 * 60 * 1000;
+    state.abort = () => x.abort();
+    x.send(blob);
+  });
+}
+async function uploadFileChunks(file){
+  const init = await api("/api/upload/init", {method:"POST", json:{name:file.name, size:file.size}});
+  const uid = init.upload_id;
+  state.currentUpload = uid; state.cancelled = false;
+  let offset = 0; const t0 = Date.now();
+  $("upProg").hidden = false; $("abortUpBtn").hidden = false;
+  while (offset < file.size) {
+    if (state.cancelled) throw new Error("اتلغى رفع الملف");
+    const end = Math.min(offset + CHUNK, file.size);
+    const blob = file.slice(offset, end);
+    let ok = false;
+    for (let attempt = 1; attempt <= 5 && !ok; attempt++) {
+      try {
+        const r = await sendChunk(uid, offset, blob, loaded => {
+          const done = offset + loaded;
+          const pct = Math.floor(done / file.size * 100);
+          const sp = done / Math.max(1, (Date.now() - t0) / 1000);
+          $("upProgBar").style.width = pct + "%"; $("upProgPct").textContent = pct + "%";
+          $("upProgTxt").textContent = `رفع الملف للسيرفر ${fmtBytes(done)} / ${fmtBytes(file.size)} • ${fmtBytes(sp)}/s`;
+        });
+        if (r.status === 200) { offset = r.json.received; ok = true; }
+        else if (r.status === 409 && typeof r.json.received === "number") { offset = r.json.received; ok = true; }
+        else {
+          if (r.status === 401) showLogin();
+          const err = new Error(r.status === 401 ? "انتهت الجلسة" : (r.json.error || ("HTTP " + r.status)));
+          err.fatal = r.status >= 400 && r.status < 500;
+          throw err;
+        }
+      } catch (e) {
+        if (state.cancelled) throw new Error("اتلغى رفع الملف");
+        if (e.fatal || attempt === 5) throw e;
+        await new Promise(r => setTimeout(r, 1500 * attempt));
+      }
+    }
+  }
+  return uid;
+}
+$("abortUpBtn").onclick = async () => {
+  state.cancelled = true;
+  if (state.abort) state.abort();
+  if (state.currentUpload) { try { await api("/api/upload/" + state.currentUpload, {method:"DELETE"}); } catch (_) {} }
+};
+window.addEventListener("beforeunload", e => { if (state.uploading) { e.preventDefault(); e.returnValue = ""; } });
+
+$("submitBtn").onclick = async () => {
+  const btn = $("submitBtn");
+  const common = {
+    kind: state.kind, source: state.source,
+    series: $("series").value, season: $("season").value, episode: $("episode").value,
+    start_ep: parseInt($("startEp").value || "1", 10), quality: $("quality").value, hosts: [...state.hosts],
+  };
+  if (!common.series.trim()) return toast("اكتب اسم المسلسل");
+  btn.disabled = true;
+  try {
+    if (state.source === "url") {
+      if (!$("url").value.trim()) throw new Error("حط الرابط");
+      common.url = $("url").value;
+    } else {
+      if (!state.file) throw new Error("اختار ملف الأول");
+      state.uploading = true;
+      common.upload_id = await uploadFileChunks(state.file);
+    }
+    await api("/api/jobs", {method:"POST", json:common});
+    toast("اتضافت المهمة ✅", true);
+    saveFormPrefs();
+    $("url").value = "";
+    if (state.source === "file") { state.file = null; $("fileInput").value = ""; $("dropText").innerHTML = "اسحب الملف هنا أو اضغط للاختيار<br><small>mp4 · mkv · avi · mov · zip · rar</small>"; }
+    if (state.kind === "single") { // زوّد رقم الحلقة تلقائياً للي بعدها
+      $("episode").value = $("episode").value.replace(/\d+/, m => String(parseInt(m, 10) + 1));
+    }
+    updatePreview();
+    switchView("jobs");
+  } catch (e) { toast(e.message); }
+  state.uploading = false; $("upProg").hidden = true; $("abortUpBtn").hidden = true;
+  $("upProgBar").style.width = "0%"; $("upProgPct").textContent = "0%";
+  btn.disabled = false;
+};
+function saveFormPrefs(){
+  localStorage.setItem("sigma_prefs", JSON.stringify({series:$("series").value, season:$("season").value, quality:$("quality").value}));
+}
+function loadFormPrefs(){
+  try {
+    const p = JSON.parse(localStorage.getItem("sigma_prefs") || "{}");
+    if (p.series) $("series").value = p.series;
+    if (p.season) $("season").value = p.season;
+    if (p.quality) $("quality").value = p.quality;
+  } catch (_) {}
+}
+async function loadSeriesList(){
+  try {
+    const d = await api("/api/library");
+    const names = [...new Set(d.items.map(i => i.series).filter(Boolean))].sort();
+    $("seriesList").innerHTML = names.map(n => `<option value="${esc(n)}">`).join("");
+  } catch (_) {}
+}
+
+/* ---------- jobs ---------- */
+function schedulePoll(){
+  clearInterval(pollTimer);
+  const active = jobsData.some(j => j.status === "queued" || j.status === "running");
+  const ms = active ? 2000 : (currentView() === "jobs" ? 5000 : 12000);
+  pollTimer = setInterval(pollJobs, ms);
+}
+async function pollJobs(){
+  if (!token) return;
+  try {
+    const d = await api("/api/jobs");
+    const before = jobsData.some(j => j.status === "queued" || j.status === "running");
+    jobsData = d.jobs;
+    const active = jobsData.filter(j => j.status === "queued" || j.status === "running").length;
+    $("jobsCnt").hidden = !active; $("jobsCnt").textContent = active;
+    renderJobs();
+    for (const id of openLogs) updateLogs(id);
+    if (before !== (active > 0)) { schedulePoll(); refreshStatus(); loaded.library = false; }
+  } catch (_) {}
+}
+function hostChips(job){
+  return Object.entries(job.hosts || {}).map(([k, st]) => {
+    const cls = st === "ok" ? "ok" : st === "fail" ? "bad" : st === "running" ? "run" : "";
+    const ic = st === "ok" ? "✔" : st === "fail" ? "✖" : st === "running" ? "⏳" : "○";
+    return `<span class="chip ${cls}">${ic} ${esc(HOST_LABEL[k] || k)}</span>`;
+  }).join("");
+}
+function resultHtml(job){
+  const r = job.result; if (!r) return "";
+  if (job.kind === "season") {
+    return `<div class="result"><b>تم رفع ${esc(r.uploaded)} من ${esc(r.total)} حلقة${r.failed ? ` — فشلت ${esc(r.failed)}` : ""}</b></div>`;
+  }
+  const chips = Object.entries(r.servers || {}).map(([k, url]) =>
+    `<button class="chip ok" data-copy="${esc(url)}" title="نسخ الرابط">📋 ${esc(HOST_LABEL[k] || k)}</button>`).join("");
+  const page = `${state.site}/index.html?id=${encodeURIComponent(r.id)}`;
+  return `<div class="result"><div class="ep-name">${esc(r.file_name)}</div><div class="linkchips">${chips}
+    <button class="chip hot" data-copy="${esc(page)}">🔗 رابط صفحة الحلقة</button></div></div>`;
+}
+function renderJobs(){
+  const box = $("jobsList");
+  if (!jobsData.length) { box.innerHTML = `<div class="empty">مفيش مهام لسه. ابدأ برفع جديد من تبويب «رفع».</div>`; return; }
+  const ids = new Set(jobsData.map(j => j.id));
+  box.querySelectorAll(".job").forEach(el => { if (!ids.has(el.dataset.id)) el.remove(); });
+  box.querySelectorAll(".empty").forEach(el => el.remove());
+  let prev = null;
+  jobsData.forEach(j => {
+    let el = box.querySelector(`.job[data-id="${j.id}"]`);
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "job"; el.dataset.id = j.id;
+      el.innerHTML = `<div class="job-top"><div style="min-width:0"><div class="job-title"></div><div class="job-meta"></div></div><div class="row-actions" data-role="acts"></div></div>
+        <div class="bar"><i></i></div><div class="job-stage"></div><div class="hosts-row"></div><div data-role="result"></div>
+        <div data-role="logwrap" hidden><div class="logbox"></div></div>`;
+    }
+    el.className = "job " + j.status;
+    el.querySelector(".job-title").textContent = j.title;
+    el.querySelector(".job-meta").innerHTML =
+      `<span class="chip ${ST_CLS[j.status]}">${esc(ST[j.status] || j.status)}</span>` +
+      `<span class="chip">${j.kind === "season" ? "📦 موسم" : "🎞️ حلقة"}</span>` +
+      `<span class="chip">${j.source === "file" ? "💻 ملف" : "🔗 رابط"}</span>` +
+      `<span class="chip">⏱ ${esc(dur(j.started, j.finished) || ago(j.created))}</span>`;
+    const bar = el.querySelector(".bar");
+    bar.className = "bar" + (j.status === "done" ? " done" : (j.status === "error" || j.status === "cancelled") ? " fail" : "");
+    bar.firstElementChild.style.width = (j.status === "done" ? 100 : j.progress) + "%";
+    el.querySelector(".job-stage").textContent = j.status === "error" ? ("❌ " + j.error) : (j.stage + (j.status === "running" ? ` — ${Math.round(j.progress)}%` : ""));
+    el.querySelector(".hosts-row").innerHTML = hostChips(j);
+    const acts = el.querySelector('[data-role="acts"]');
+    const act = (j.status === "queued" || j.status === "running") ? "c" : "d";
+    if (acts.dataset.mode !== act + (openLogs.has(j.id) ? "1" : "0")) {
+      acts.dataset.mode = act + (openLogs.has(j.id) ? "1" : "0");
+      acts.innerHTML = `<button class="btn btn-dl btn-sm" data-act="logs">${openLogs.has(j.id) ? "إخفاء اللوج" : "📜 اللوج"}</button>` +
+        (act === "c" ? `<button class="btn btn-danger btn-sm" data-act="cancel">إلغاء</button>` : `<button class="btn btn-dl btn-sm" data-act="del">🗑️</button>`);
+    }
+    const resKey = j.status + (j.result ? "r" : "");
+    const resEl = el.querySelector('[data-role="result"]');
+    if (resEl.dataset.k !== resKey) { resEl.dataset.k = resKey; resEl.innerHTML = resultHtml(j); }
+    el.querySelector('[data-role="logwrap"]').hidden = !openLogs.has(j.id);
+    // ترتيب العناصر
+    if (prev) { if (prev.nextElementSibling !== el) prev.after(el); }
+    else if (box.firstElementChild !== el) box.prepend(el);
+    prev = el;
+  });
+}
+async function updateLogs(id){
+  try {
+    const d = await api("/api/jobs/" + id);
+    const el = document.querySelector(`.job[data-id="${id}"] .logbox`); if (!el) return;
+    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 30;
+    el.textContent = d.job.logs.join("\n") || "—";
+    if (atBottom) el.scrollTop = el.scrollHeight;
+  } catch (_) {}
+}
+$("jobsList").addEventListener("click", async e => {
+  const copy = e.target.closest("[data-copy]"); if (copy) return copyText(copy.dataset.copy);
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const id = b.closest(".job").dataset.id;
+  if (b.dataset.act === "logs") {
+    if (openLogs.has(id)) openLogs.delete(id); else { openLogs.add(id); updateLogs(id); }
+    renderJobs();
+  } else if (b.dataset.act === "cancel") {
+    if (await confirmBox({title:"إلغاء المهمة؟", msg:"هيتوقف التحميل/الرفع الحالي.", okText:"أيوه، إلغاء", danger:true})) {
+      try { await api(`/api/jobs/${id}/cancel`, {method:"POST"}); toast("جاري الإلغاء...", true); pollJobs(); } catch (er) { toast(er.message); }
+    }
+  } else if (b.dataset.act === "del") {
+    try { await api("/api/jobs/" + id, {method:"DELETE"}); openLogs.delete(id); pollJobs(); } catch (er) { toast(er.message); }
+  }
+});
+$("clearFinishedBtn").onclick = async () => {
+  const done = jobsData.filter(j => !["queued","running"].includes(j.status));
+  await Promise.all(done.map(j => api("/api/jobs/" + j.id, {method:"DELETE"}).catch(() => {})));
+  pollJobs();
+};
+
+/* ---------- library ---------- */
+let libItems = [];
+async function loadLibrary(){
+  $("libList").innerHTML = `<div class="empty"><span class="spin"></span></div>`;
+  try { const d = await api("/api/library"); libItems = d.items; loaded.library = true; renderLibrary(); }
+  catch (e) { $("libList").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+function renderLibrary(){
+  const q = $("libSearch").value.trim().toLowerCase();
+  const items = libItems.filter(i => !q || (i.series + " " + i.season + " " + i.episode + " " + i.file_name).toLowerCase().includes(q));
+  $("libInfo").textContent = `${items.length} من ${libItems.length} حلقة`;
+  if (!items.length) { $("libList").innerHTML = `<div class="empty">مفيش حلقات.</div>`; return; }
+  const bySeries = new Map();
+  items.forEach(i => {
+    if (!bySeries.has(i.series)) bySeries.set(i.series, new Map());
+    const m = bySeries.get(i.series);
+    if (!m.has(i.season)) m.set(i.season, []);
+    m.get(i.season).push(i);
+  });
+  const nat = (a, b) => a.localeCompare(b, undefined, {numeric:true});
+  let html = "";
+  [...bySeries.keys()].sort(nat).forEach(series => {
+    const seasons = bySeries.get(series);
+    const total = [...seasons.values()].reduce((n, a) => n + a.length, 0);
+    html += `<details class="series" ${q ? "open" : ""}><summary><span>${esc(series || "—")}</span><span class="chip">${total} حلقة</span></summary>`;
+    [...seasons.keys()].sort(nat).forEach(season => {
+      html += `<div class="season-h">${esc(season)}</div>`;
+      seasons.get(season).sort((a, b) => nat(a.episode, b.episode)).forEach(i => {
+        const chips = Object.entries(i.servers).map(([k, url]) =>
+          `<button class="chip ok" data-copy="${esc(url)}" title="نسخ الرابط">📋 ${esc(HOST_LABEL[k] || (k === "stream" ? "مشاهدة" : k === "download" ? "تحميل" : k))}</button>`).join("");
+        html += `<div class="ep"><div class="ep-top"><div><div class="ep-name">${esc(i.episode)}</div><div class="ep-date">${esc(i.date)}</div></div>
+          <div class="row-actions"><button class="btn btn-dl btn-sm" data-copy="${esc(i.page_url)}">🔗 رابط الصفحة</button>
+          <button class="btn btn-danger btn-sm" data-del="${esc(i.id)}" data-name="${esc(i.series + " — " + i.episode)}">🗑️</button></div></div>
+          <div class="linkchips">${chips || '<span class="sub">مفيش روابط</span>'}</div></div>`;
+      });
+    });
+    html += `</details>`;
+  });
+  $("libList").innerHTML = html;
+}
+$("libSearch").addEventListener("input", renderLibrary);
+$("libRefresh").onclick = loadLibrary;
+$("libList").addEventListener("click", async e => {
+  const c = e.target.closest("[data-copy]"); if (c) return copyText(c.dataset.copy);
+  const d = e.target.closest("[data-del]"); if (!d) return;
+  if (!await confirmBox({title:"حذف الحلقة؟", msg:d.dataset.name, okText:"احذف", danger:true})) return;
+  try {
+    const r = await api("/api/library/" + encodeURIComponent(d.dataset.del), {method:"DELETE"});
+    toast(r.ok ? "اتحذفت من Firebase ✅" : "ما اتلقتش", r.ok); loadLibrary();
+  } catch (er) { toast(er.message); }
+});
+$("libClear").onclick = async () => {
+  if (!await confirmBox({title:"تفريغ قاعدة البيانات بالكامل؟", msg:"هيتمسح كل الحلقات من Firebase ومفيش رجوع. اكتب DELETE للتأكيد.", okText:"امسح الكل", danger:true, typeWord:"DELETE"})) return;
+  try { await api("/api/library/clear", {method:"POST", json:{confirm:"DELETE"}}); toast("اتفرّغت Firebase ✅", true); loadLibrary(); } catch (e) { toast(e.message); }
+};
+
+/* ---------- publishers ---------- */
+async function loadPublishers(){
+  $("pubList").innerHTML = `<div class="empty"><span class="spin"></span></div>`;
+  try {
+    const d = await api("/api/publishers"); loaded.publishers = true;
+    $("pubList").innerHTML = d.items.length ? d.items.map(p =>
+      `<div class="pub"><div style="min-width:0"><div style="font-weight:800">${esc(p.series)}</div><div class="ep-name" style="color:#888">${esc(p.token)}</div></div>
+       <button class="btn btn-danger btn-sm" data-pdel="${esc(p.id)}" data-name="${esc(p.series)}">🗑️ حذف</button></div>`).join("")
+      : `<div class="empty">مفيش بوتات نشر مسجّلة.</div>`;
+  } catch (e) { $("pubList").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+$("pubRefresh").onclick = () => { loadPublishers(); loadStats(); };
+$("pubAdd").onclick = async () => {
+  try {
+    await api("/api/publishers", {method:"POST", json:{token:$("pubToken").value, series:$("pubSeries").value}});
+    toast("اتحفظ بوت النشر ✅", true); $("pubToken").value = ""; loadPublishers();
+  } catch (e) { toast(e.message); }
+};
+$("pubList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-pdel]"); if (!b) return;
+  if (!await confirmBox({title:"حذف بوت النشر؟", msg:b.dataset.name, okText:"احذف", danger:true})) return;
+  try { await api("/api/publishers/" + encodeURIComponent(b.dataset.pdel), {method:"DELETE"}); toast("اتحذف ✅", true); loadPublishers(); } catch (er) { toast(er.message); }
+});
+async function loadStats(){
+  const box = $("statsBox"); box.innerHTML = `<div class="empty"><span class="spin"></span></div>`;
+  try {
+    const d = await api("/api/analytics");
+    if (d.dashboard) { $("dashLink").href = d.dashboard; $("dashLink").hidden = false; }
+    if (!d.rows.length) { box.innerHTML = `<div class="empty">مفيش بيانات استخدام لسه.</div>`; return; }
+    const t = d.totals;
+    box.innerHTML = `<div class="stats"><div class="stat"><b>${esc(t.users)}</b><span>إجمالي المستخدمين</span></div>
+      <div class="stat"><b>${esc(t.active24)}</b><span>نشطين (24س)</span></div><div class="stat"><b>${esc(t.messages)}</b><span>التفاعلات</span></div></div>
+      <div class="tbl-wrap"><table><thead><tr><th>البوت</th><th>المستخدمون</th><th>نشط 24س</th><th>نشط 7أيام</th><th>التفاعلات</th><th>آخر نشاط</th></tr></thead><tbody>` +
+      d.rows.map((r, i) => `<tr><td>${["🥇","🥈","🥉"][i] || "#" + (i+1)} ${esc(r.name)}</td><td>${esc(r.users)}</td><td>${esc(r.active24)}</td><td>${esc(r.active7)}</td><td>${esc(r.messages)}</td><td class="ltr">${esc(r.last_active)}</td></tr>`).join("") +
+      `</tbody></table></div>`;
+  } catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+
+/* ---------- channel ---------- */
+$("chSend").onclick = async () => {
+  const btn = $("chSend"); btn.disabled = true;
+  try {
+    const fd = new FormData();
+    fd.append("text", $("chText").value);
+    if ($("chPhoto").files[0]) fd.append("photo", $("chPhoto").files[0]);
+    await api("/api/channel", {method:"POST", form:fd});
+    toast("اتنشر في القناة ✅", true); $("chText").value = ""; $("chPhoto").value = "";
+  } catch (e) { toast(e.message); }
+  btn.disabled = false;
+};
+
+/* ---------- init ---------- */
+renderHostsPick(); applyMode(); loadFormPrefs(); updatePreview();
+(async () => {
+  if (!token) return showLogin();
+  try { await enterApp(); } catch (_) { showLogin(); }
+})();
+</script>
+</body>
+</html>
