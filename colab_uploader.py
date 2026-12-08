@@ -23,7 +23,7 @@ from extractor import get_direct_download_link
 # ==========================================
 # Uploader Bot Core Settings (Google Colab)
 # ==========================================
-TELEGRAM_BOT_TOKEN = "9052379107:AAGYOfRwRvk4RZqxXtV6MaCkf6L-NijJEOw"
+TELEGRAM_BOT_TOKEN = "9052379107:AAGHZJJxaOXcpXC7mQeoKasXcnpLpwWdC8M"
 BOT_UPLOADER = telebot.TeleBot(TELEGRAM_BOT_TOKEN)
 ADMIN_IDS = [7679712660]
 CHANNEL_ID = "@Sigma1TV"
