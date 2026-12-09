@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <script>(function(s){s.dataset.zone='12430963',s.src='https://al5sm.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>
+    <script>(function(s){s.dataset.zone='12430963',s.src='https://al5sm.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>SIGMA TV | مشاهدة وتحميل الحلقات الحصرية</title>
@@ -86,12 +87,21 @@ body{
 .srv-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#ddd;font-size:.86rem;font-weight:700;cursor:pointer;transition:all .22s var(--ease)}
 .srv-btn:hover{background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.28)}
 .srv-btn.active{background:linear-gradient(135deg,#f40612,var(--red-deep));border-color:rgba(255,255,255,.2);color:#fff;box-shadow:0 6px 20px rgba(229,9,20,.38)}
-.srv-ext{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#fff;text-decoration:none;font-size:.84rem;font-weight:700;transition:all .22s var(--ease)}
+.srv-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.srv-ext{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#fff;text-decoration:none;font-size:.84rem;font-weight:700;cursor:pointer;transition:all .22s var(--ease)}
 .srv-ext:hover{background:rgba(255,255,255,.1);border-color:#fff}
 
 .player{position:relative;aspect-ratio:16/9;background:#000;border-radius:18px;overflow:hidden;border:1px solid rgba(229,9,20,.35);box-shadow:0 24px 70px rgba(0,0,0,.8),0 0 50px rgba(229,9,20,.18)}
 .player video,.player iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;opacity:0;transition:opacity .6s var(--ease)}
 .player.ready video,.player.ready iframe{opacity:1}
+.player:fullscreen,.player:-webkit-full-screen{
+  width:100vw!important;height:100vh!important;max-width:none!important;
+  aspect-ratio:auto!important;border-radius:0!important;border:0!important;
+}
+.player:fullscreen video,.player:fullscreen iframe,
+.player:-webkit-full-screen video,.player:-webkit-full-screen iframe{
+  width:100%!important;height:100%!important;opacity:1!important;
+}
 .loader{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--muted);font-size:.85rem;transition:opacity .4s}
 .player.ready .loader{opacity:0;pointer-events:none}
 .spin{width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:var(--red);animation:spin .9s linear infinite}
@@ -199,7 +209,10 @@ body{
 
     <div class="server-bar" id="serverBar">
       <div class="server-tabs" id="serverTabs"></div>
-      <a class="srv-ext" id="externalOpenBtn" href="#" target="_blank" rel="noopener noreferrer">↗️ فتح السيرفر خارجياً</a>
+      <div class="srv-actions">
+        <button class="srv-ext" id="fullscreenBtn" type="button" onclick="togglePlayerFullscreen()">⛶ ملء الشاشة</button>
+        <a class="srv-ext" id="externalOpenBtn" href="#" target="_blank" rel="noopener noreferrer">↗️ فتح السيرفر خارجياً</a>
+      </div>
     </div>
 
     <div class="player" id="player">
@@ -599,6 +612,78 @@ function openAd() {
   }
 }
 
+function getFullscreenElement() {
+  return document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement || null;
+}
+
+async function requestElFullscreen(el) {
+  if (!el) return false;
+  try {
+    if (el.requestFullscreen) {
+      await el.requestFullscreen();
+      return true;
+    }
+    if (el.webkitRequestFullscreen) {
+      el.webkitRequestFullscreen();
+      return true;
+    }
+    if (el.msRequestFullscreen) {
+      el.msRequestFullscreen();
+      return true;
+    }
+  } catch (_) {}
+  return false;
+}
+
+async function exitAnyFullscreen() {
+  try {
+    if (document.exitFullscreen) {
+      await document.exitFullscreen();
+      return true;
+    }
+    if (document.webkitExitFullscreen) {
+      document.webkitExitFullscreen();
+      return true;
+    }
+    if (document.msExitFullscreen) {
+      document.msExitFullscreen();
+      return true;
+    }
+  } catch (_) {}
+  return false;
+}
+
+async function togglePlayerFullscreen() {
+  const playerBox = $("player");
+  const videoEl = playerBox ? playerBox.querySelector("video") : null;
+
+  if (getFullscreenElement()) {
+    await exitAnyFullscreen();
+    return;
+  }
+
+  if (videoEl && typeof videoEl.webkitEnterFullscreen === "function" && !playerBox.requestFullscreen) {
+    try {
+      videoEl.webkitEnterFullscreen();
+      return;
+    } catch (_) {}
+  }
+
+  const ok = await requestElFullscreen(playerBox);
+  if (!ok && videoEl) {
+    await requestElFullscreen(videoEl);
+  }
+}
+
+function syncFullscreenButtonLabel() {
+  const btn = $("fullscreenBtn");
+  if (!btn) return;
+  btn.textContent = getFullscreenElement() ? "🗗 خروج من ملء الشاشة" : "⛶ ملء الشاشة";
+}
+
+document.addEventListener("fullscreenchange", syncFullscreenButtonLabel);
+document.addEventListener("webkitfullscreenchange", syncFullscreenButtonLabel);
+
 function go(view) {
   if (view === "watch") {
     if (location.hash !== "#watch") location.hash = "watch";
@@ -618,6 +703,9 @@ function render() {
     renderDownloadServers();
     buildPlayer();
   } else {
+    if (getFullscreenElement()) {
+      exitAnyFullscreen();
+    }
     stopPlayer();
   }
 }
@@ -660,6 +748,8 @@ function buildPlayer() {
     el = document.createElement("video");
     el.controls = true;
     el.playsInline = true;
+    el.setAttribute("playsinline", "");
+    el.setAttribute("webkit-playsinline", "");
     el.preload = "metadata";
     el.setAttribute("controlsList", "nodownload");
     el.src = src;
@@ -673,7 +763,7 @@ function buildPlayer() {
     el.setAttribute("webkitallowfullscreen", "true");
     el.setAttribute("mozallowfullscreen", "true");
     el.referrerPolicy = "no-referrer-when-downgrade";
-    el.allow = "autoplay; fullscreen; picture-in-picture";
+    el.allow = "autoplay; fullscreen; picture-in-picture; encrypted-media";
     const isDood = Boolean(extractDoodId(src));
     el.addEventListener("load", () => {
       setTimeout(() => {
